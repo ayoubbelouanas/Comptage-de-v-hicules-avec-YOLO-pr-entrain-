@@ -1,6 +1,6 @@
 # ADR 005 : séparer l'image Docker des données, du modèle et des secrets
 
-Date : 23/11/2026 · Auteur : ESSIFI Aymene · Groupe : G2
+Date : 23/11/2026 · Auteur : oussama banani · Groupe : G2
 
 ## Contexte
 
