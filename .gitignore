@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+
+# MLflow local tracking database and run artifacts
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+mlartifacts/
+mlruns/
+
+# DVC-managed dataset stays in the workspace and is retrieved from DVC storage
+data/clips/
+yolo/yolo26n.pt
+.dvc/cache/
+.dvc/tmp/
+
+# Temporary handoff archives (keep model/data out of GitHub)
+partage-temp/*.zip
