@@ -1,20 +1,73 @@
+# Environnements virtuels locaux
 .venv/
+.venv-*/
+/venv/
+/env/
+/.virtualenv/
+
+# Caches Python, outils de test et artefacts de construction
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+/build/
+/dist/
+.ipynb_checkpoints/
+
+# Secrets et paramètres locaux
 .env
+.env.*
+!.env.example
+.envrc
+**/.streamlit/secrets.toml
+*.pem
+*.key
+*.p12
+*.pfx
 
-# MLflow local tracking database and run artifacts
+# Éditeurs, système et fichiers temporaires
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Journaux et sorties générées
+*.log
+*.log.*
+/logs/
+/runs/
+# Les vidéos annotées et les CSV produits par l'application vont dans results/.
+/results/*
+!/results/.gitkeep
+
+# Suivi local des expériences MLflow
 mlflow.db
-mlflow.db-shm
-mlflow.db-wal
-mlartifacts/
+mlflow.db-*
 mlruns/
+mlartifacts/
 
-# DVC-managed dataset stays in the workspace and is retrieved from DVC storage
-data/clips/
-yolo/yolo26n.pt
-.dvc/cache/
-.dvc/tmp/
+# Les vidéos sont décrites par data/clips.dvc. Les poids restent locaux.
+/data/clips/
+/yolo/*.pt
+/.dvc/cache/
+/.dvc/tmp/
+/.dvc/config.local
+/partage-temp/*.zip
 
-# Temporary handoff archives (keep model/data out of GitHub)
-partage-temp/*.zip
+# Hors du périmètre des règles de ce projet
+!/TPs/**

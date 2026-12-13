@@ -1,0 +1,4 @@
+# Archivage local des poids et gestion des vidéos (voir README.md)
+# Versions vérifiées sous Python 3.12 dans les plages initiales 2.12–<4 et 3.67–<4.
+mlflow==3.18.1
+dvc==3.67.1
