@@ -1,0 +1,17 @@
+# Référence locale. Le suivi est activé par process_video(..., tracking=True).
+device = "cpu"
+image_size = 640
+confidence_threshold = 0.25
+iou_threshold = 0.45
+vehicle_classes = [2, 3, 5, 7]
+max_detections = 300
+annotate = true
+
+[tracker]
+tracker_type = "bytetrack"
+track_high_thresh = 0.25
+track_low_thresh = 0.10
+new_track_thresh = 0.25
+track_buffer = 30
+match_thresh = 0.80
+fuse_score = true

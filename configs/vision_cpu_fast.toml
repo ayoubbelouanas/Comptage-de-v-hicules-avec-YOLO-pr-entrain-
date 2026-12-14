@@ -1,0 +1,8 @@
+# Aperçus CPU. Les autres paramètres héritent des valeurs historiques d'AppConfig.
+device = "cpu"
+image_size = 480
+confidence_threshold = 0.25
+
+[tracker]
+track_buffer = 30
+fuse_score = true

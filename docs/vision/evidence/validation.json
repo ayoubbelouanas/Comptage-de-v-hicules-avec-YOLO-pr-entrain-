@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-14",
+  "base_git": "a44c1daf1648966e574ca92b8776f02ee86c02c2",
+  "system": "Windows-10-10.0.19045-SP0",
+  "cpu": "Intel Core i5-1035G1",
+  "python": "3.12.6",
+  "packages": {
+    "torch": "2.12.1+cpu",
+    "torchvision": "0.27.1+cpu",
+    "ultralytics": "8.4.63",
+    "opencv-python": "4.13.0.92",
+    "numpy": "2.4.4",
+    "lap": "0.5.13",
+    "psutil": "7.2.2",
+    "pytest": "9.0.3"
+  },
+  "sha256": {
+    "yolo26n.pt": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef",
+    "bus.jpg": "c02019c4979c191eb739ddd944445ef408dad5679acab6fd520ef9d434bfbc63",
+    "12133151-hd_1280_720_60fps.mp4": "0c52343133d4a8364df1eb64e5e59b9b2448505a6c33273dc2e857325225d27a",
+    "13638303_1280_720_25fps.mp4": "8d9923dc22cd0a8c480a5e65bc93e8e045277d35dc77b902308dd8338ff375f5",
+    "19310840-hd_1280_720_25fps.mp4": "0f32cb3fb96b30a857aed6dffd25bb36590af03b5e1af6022b5c669ee2ea83be",
+    "3779621-hd_1280_720_60fps.mp4": "86cc0ce2fd748e3a6ef791ba288c76bafced539d1b6196dcc9fa409fe05001ca",
+    "vision_final_demo_ids.mp4": "6150731f5b48aa08213812fd08387cf3bb880366b7a9b1225702325a5f459ac3"
+  },
+  "model": {
+    "file": "yolo26n.pt",
+    "bytes": 5544453,
+    "task": "detect",
+    "end_to_end": true,
+    "classic_nms": false
+  },
+  "profiles": {
+    "vision_cpu.toml": {
+      "confidence_threshold": 0.25,
+      "iou_threshold": 0.45,
+      "image_size": 640,
+      "device": "cpu",
+      "vehicle_classes": [
+        2,
+        3,
+        5,
+        7
+      ],
+      "max_detections": 300,
+      "tracker": {
+        "tracker_type": "bytetrack",
+        "track_high_thresh": 0.25,
+        "track_low_thresh": 0.1,
+        "new_track_thresh": 0.25,
+        "track_buffer": 30,
+        "match_thresh": 0.8,
+        "fuse_score": true
+      },
+      "annotate": true,
+      "max_frames": null,
+      "fourcc": "mp4v"
+    },
+    "vision_cpu_fast.toml": {
+      "confidence_threshold": 0.25,
+      "iou_threshold": 0.45,
+      "image_size": 480,
+      "device": "cpu",
+      "vehicle_classes": [
+        2,
+        3,
+        5,
+        7
+      ],
+      "max_detections": 300,
+      "tracker": {
+        "tracker_type": "bytetrack",
+        "track_high_thresh": 0.25,
+        "track_low_thresh": 0.1,
+        "new_track_thresh": 0.25,
+        "track_buffer": 30,
+        "match_thresh": 0.8,
+        "fuse_score": true
+      },
+      "annotate": true,
+      "max_frames": null,
+      "fourcc": "mp4v"
+    }
+  },
+  "demo": {
+    "file": "vision_final_demo_ids.mp4",
+    "bytes": 10581521,
+    "width": 1280,
+    "height": 720,
+    "fps": 25,
+    "decoded": 200,
+    "seconds": 8,
+    "source": "19310840-hd_1280_720_25fps.mp4"
+  },
+  "tests": {
+    "files": {
+      "test_config.py": 53,
+      "test_contracts.py": 52,
+      "test_detector.py": 41,
+      "test_pipeline.py": 75,
+      "test_tracker.py": 46,
+      "test_benchmark.py": 16
+    },
+    "passed": 283,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_s": 33.57
+  },
+  "smoke": {
+    "image": "bus.jpg",
+    "cpu_load_s": 9.804,
+    "first_detection_ms": 421.37,
+    "class_id": 5,
+    "confidence_pct": 92.3646,
+    "clip": "19310840-hd_1280_720_25fps.mp4",
+    "video_detection_frames": 5,
+    "tracking_frames": 12,
+    "tracking_observations": 36,
+    "tracking_ids": 3,
+    "profiles_frames_each": 12,
+    "benchmark_frames_each": 8
+  },
+  "benchmark": {
+    "trials": 19,
+    "frames": 5016,
+    "grid_threads_effective": null,
+    "other_batches_threads": 4,
+    "full_video_frames": 1716,
+    "full_video_forward_calls": 1716,
+    "full_video_stop": "end_of_stream"
+  }
+}
