@@ -18,7 +18,7 @@ D'après la fiche de responsabilité P2 du plan de réalisation, voici l'état d
 | Erreurs absolues et relatives, précision et rappel | [`evaluation.py`](../../monprojet/evaluation.py) | ✅ |
 | Comparaison YOLO / baseline aux critères | `summarize`, `compare_systems`, [`evaluate_counting.py`](../../scripts/evaluate_counting.py) | ✅ outil prêt |
 | Séparation dev / test, format de vérité terrain | [`data/annotations/`](../../data/annotations/README.md) | ✅ |
-| Annotation manuelle des franchissements | [Outil](../../scripts/annotate_crossings.py) prêt, 4 fichiers brouillons | ⏳ vidéos absentes du poste |
+| Annotation manuelle des franchissements | [Outil](../../scripts/annotate_crossings.py) prêt, 4 fichiers brouillons | ⏳ vidéos disponibles, saisie à faire |
 | Tests des cas limites et des métriques | 82 tests ([preuve](evidence/tests-p2.txt)) | ✅ |
 | Rapport chiffré | [`docs/evaluation.md`](../evaluation.md) §7 | ⏳ après annotation |
 
@@ -47,13 +47,13 @@ D'après la fiche de responsabilité P2 du plan de réalisation, voici l'état d
 
 - **82 tests** P2 : 40 pour le compteur, 28 pour l'évaluation, 14 pour la baseline. Ils tournent en moins de 2 s sans modèle ni vidéo réelle. Ils font partie de la suite complète du dépôt ([trace complète](evidence/tests-p2.txt)).
 - La baseline est testée sur des images et une vidéo MP4 **synthétiques** : un carré qui traverse la ligne est compté exactement une fois, et une scène fixe ne donne aucun passage.
-- Suite complète du dépôt dans l'environnement épinglé (`.venv`, PyTorch 2.12.1 CPU, Ultralytics 8.4.63, OpenCV 4.13.0) : **353 tests réussis, 0 échec, 12 ignorés**. Les 12 tests ignorés sont des tests d'intégration de P1 qui exigent les poids YOLO et les clips, absents du poste. Mes modifications ne touchent aucun fichier de P1.
+- Suite complète du dépôt dans l'environnement épinglé (`.venv`, PyTorch 2.12.1 CPU, Ultralytics 8.4.63, OpenCV 4.13.0) : **365 tests réussis, 0 échec, 0 ignoré**, tests d'intégration YOLO sur les vraies vidéos compris. Mes modifications ne touchent aucun fichier de P1.
 
 ## 5. Ce qui reste à faire
 
-Les quatre vidéos et les poids YOLO ne sont pas dans Git : ils sont gérés par DVC et sont restés sur le poste de P1. **Je n'ai donc encore aucun chiffre réel de performance du comptage** et je n'en annonce aucun. Il reste à :
+Les quatre vidéos et les poids YOLO ne sont pas dans Git et le projet n'a pas encore de stockage DVC partagé : `dvc pull` ne peut rien télécharger. Je les ai restaurés depuis l'historique Git et vérifiés contre le manifeste DVC et les empreintes SHA-256 de P1 ([détail](tracabilite.md#61-restauration-et-vérification-des-ressources-15122026)). **Je n'ai pas encore de chiffre réel de performance du comptage**, faute de vérité terrain, et je n'en annonce aucun. Il reste à :
 
-1. récupérer les clips (coordination P4) ;
+1. ~~récupérer les clips~~ (fait le 15/12/2026) ;
 2. placer la ligne et annoter les passages des quatre vidéos, avec relecture croisée ;
 3. régler les paramètres sur `dev`, les figer, puis lancer `python -B -m scripts.evaluate_counting --split test --mlflow` ;
 4. reporter les chiffres et la comparaison avec la baseline dans [`docs/evaluation.md`](../evaluation.md) §7.

@@ -40,7 +40,7 @@ Ce document relie chaque exigence à son code, ses tests et son commit. Il trace
 | E-05 | Critères ≤ 10 % moyen, ≤ 20 % par vidéo | PR, EC §5 critères 1–2 | `AcceptanceCriteria`, `EvaluationSummary` | `TestSummary::test_criteria` | `c3fe992` |
 | E-06 | Comparer à la baseline | PR, EC §5 critère 6 | `compare_systems`, `format_markdown_report` | `test_compare_with_baseline_and_report` | `c3fe992` |
 | E-07 | Exécuter l'évaluation de bout en bout et tracer les runs | PR, EC §5 protocole | [evaluate_counting.py](../../scripts/evaluate_counting.py) (`run.json` : commit, versions, arguments ; MLflow facultatif) | — (nécessite vidéos et YOLO) | `671645f` |
-| V-01 | Tester cas limites, doublons, métriques | PR | 82 tests P2 ; suite complète 353 réussis / 12 ignorés | [evidence/tests-p2.txt](evidence/tests-p2.txt) | `842d518`–`c3fe992` |
+| V-01 | Tester cas limites, doublons, métriques | PR | 82 tests P2 ; suite complète 365 réussis, 0 ignoré | [evidence/tests-p2.txt](evidence/tests-p2.txt) | `842d518`–`c3fe992` |
 | V-02 | Documenter résultats, écarts, limites | PR | [evaluation.md](../evaluation.md), ce document, [compte rendu](CONTRIBUTION_COMPTAGE_EVALUATION.md) | — | commit de documentation |
 | R-01 | Rapport chiffré, cibles atteintes | PR | — | — | ⏳ **ouvert** (voir §6) |
 
@@ -52,7 +52,9 @@ Ce document relie chaque exigence à son code, ses tests et son commit. Il trace
 | `6540b3a` | Baseline OpenCV | `monprojet/baseline.py`, `tests/test_baseline.py` |
 | `c3fe992` | Vérité terrain, appariement, métriques | `monprojet/evaluation.py`, `tests/test_evaluation.py`, `data/annotations/*.json` |
 | `671645f` | Outils d'annotation, d'évaluation et de démonstration | `scripts/annotate_crossings.py`, `scripts/evaluate_counting.py`, `scripts/demo_counting.py` |
-| *ce commit* | Documentation, compte rendu, traçabilité, preuve des tests | `docs/evaluation.md`, `docs/comptage/`, `data/annotations/README.md` |
+| `3cdefba` | Documentation, compte rendu, traçabilité, preuve des tests | `docs/evaluation.md`, `docs/comptage/`, `data/annotations/README.md` |
+| `acf9ac3` | Suite complète rejouée dans l'environnement épinglé (353 réussis, 12 ignorés) | `docs/comptage/` |
+| *ce commit* | Ressources restaurées et vérifiées, suite complète 365 réussis, mise à jour de la traçabilité | `docs/comptage/`, `docs/evaluation.md`, `data/annotations/README.md` |
 
 Commande de contrôle : `git log --stat origin/feature/ai-vision..feature/counting-evaluation`.
 
@@ -66,7 +68,9 @@ Commande de contrôle : `git log --stat origin/feature/ai-vision..feature/counti
 | DEC-04 | Une piste est comptée une seule fois par défaut | Correspond à la vérité terrain (véhicules) | Oui : `repeat_policy` |
 | DEC-05 | Split : `12133151`, `19310840` en dev ; `13638303`, `3779621` en test | Les deux premiers ont servi aux réglages de P1 | Oui, avant toute évaluation test |
 | DEC-06 | Tolérance d'appariement 15 images | ≈ 0,6 s à 25 images/s ; à confirmer sur dev | Oui : `--tolerance-frames` |
-| DEC-07 | Aucun chiffre de performance publié | Pas de vidéos ni de vérité terrain validée sur le poste | Levée après R-01 |
+| DEC-07 | Aucun chiffre de performance publié | Pas encore de vérité terrain validée | Levée après R-01 |
+| DEC-08 | Ressources restaurées depuis l'historique Git (`3f8afe0`) et non par `dvc pull` | `.dvc/config` ne définit aucun remote : `dvc pull` échoue (« No remote provided ») ; procédure de restauration prévue par le README | Oui : remplacer par `dvc pull` quand OUV-07 sera fermé |
+| DEC-09 | Modification de `.dvc/.gitignore` faite par DVC (`/cache`) annulée | Fichier de P4 ; le cache est déjà ignoré par `/.dvc/cache/` dans le `.gitignore` racine | — |
 
 ## 5. Environnement de développement et de test
 
@@ -79,16 +83,34 @@ Commande de contrôle : `git log --stat origin/feature/ai-vision..feature/counti
 | pytest | 9.0.3 | 9.0.3 (`requirements-dev.txt`) |
 | Ultralytics / PyTorch | 8.4.63 / 2.12.1+cpu | 8.4.63 / 2.12.1 |
 
-Installation selon le README (`requirements-dev.txt`, paire PyTorch CPU), `pip check` sans conflit. Seul écart : Python 3.13 au lieu de 3.12. Suite complète : **353 réussis, 0 échec, 12 ignorés** (poids et clips absents) — [trace](evidence/tests-p2.txt). Les modules P2 n'utilisent que la bibliothèque standard, NumPy et OpenCV.
+Installation selon le README (`requirements-dev.txt`, paire PyTorch CPU), `pip check` sans conflit. Seul écart : Python 3.13 au lieu de 3.12. Suite complète avec clips et poids : **365 réussis, 0 échec, 0 ignoré** — [trace](evidence/tests-p2.txt). DVC 3.67.1 installé dans le même environnement (`pip check` sans conflit). Les modules P2 n'utilisent que la bibliothèque standard, NumPy et OpenCV.
 
 ## 6. Données et ressources
 
 | Ressource | Emplacement | Versionnée | État |
 | --- | --- | --- | --- |
-| 4 clips MP4 1280 × 720 | `data/clips/` via `data/clips.dvc` (md5 `5bd38a37…`, 96 Mo) | DVC, pas Git | Absents du poste P2 |
-| Poids YOLO26n | `yolo/yolo26n.pt` | Non | Absents du poste P2 |
+| 4 clips MP4 1280 × 720 | `data/clips/` via `data/clips.dvc` (md5 `5bd38a37…`, 96 Mo) | DVC, pas Git | ✅ Restaurés le 15/12/2026, conformes au manifeste |
+| Poids YOLO26n | `yolo/yolo26n.pt` | Non | ✅ Restaurés le 15/12/2026, SHA-256 vérifiée |
 | Vérité terrain | `data/annotations/*.json` | Git | 4 brouillons, 0 passage saisi |
 | Résultats d'évaluation | `results/evaluation/<split>-<horodatage>/` | Non (`.gitignore`) | Aucun run réel |
+
+### 6.1 Restauration et vérification des ressources (15/12/2026)
+
+1. `dvc remote list` : aucun remote. `dvc pull data/clips.dvc` : échec, aucun fichier téléchargé ni supprimé.
+2. Extraction depuis le commit `3f8afe0` (15/11/2026), le dernier à contenir les fichiers dans Git : `git cat-file blob 3f8afe0:<chemin> > <chemin>` pour les 4 clips, `yolo/yolo26n.pt` et `yolo/bus.jpg`.
+3. Taille cumulée des clips : 96 112 481 octets, égale au champ `size` de `data/clips.dvc`.
+4. `dvc commit -f data/clips.dvc` : manifeste **inchangé** (`git diff` vide), donc empreinte md5 du dossier conforme. `dvc status` : « Data and pipelines are up to date ». Les clips sont dans le cache DVC local.
+5. Empreintes SHA-256 identiques à celles de P1 ([validation.json](../vision/evidence/validation.json)) :
+
+| Fichier | SHA-256 |
+| --- | --- |
+| `12133151-hd_1280_720_60fps.mp4` | `0c52343133d4a8364df1eb64e5e59b9b2448505a6c33273dc2e857325225d27a` |
+| `13638303_1280_720_25fps.mp4` | `8d9923dc22cd0a8c480a5e65bc93e8e045277d35dc77b902308dd8338ff375f5` |
+| `19310840-hd_1280_720_25fps.mp4` | `0f32cb3fb96b30a857aed6dffd25bb36590af03b5e1af6022b5c669ee2ea83be` |
+| `3779621-hd_1280_720_60fps.mp4` | `86cc0ce2fd748e3a6ef791ba288c76bafced539d1b6196dcc9fa409fe05001ca` |
+| `yolo26n.pt` | `9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef` |
+
+Aucun de ces fichiers n'est commité (`/data/clips/`, `/yolo/*.pt`, `/.dvc/cache/` ignorés).
 
 Les annotations ne contiennent ni image, ni plaque, ni donnée personnelle : seulement un numéro d'image, une catégorie et un sens (EC §4).
 
@@ -96,7 +118,8 @@ Les annotations ne contiennent ni image, ni plaque, ni donnée personnelle : seu
 
 | # | Point | Responsable | Échéance indicative |
 | --- | --- | --- | --- |
-| OUV-01 | Récupération des clips et des poids sur le poste P2 | P4 | Sprint 2 |
+| ~~OUV-01~~ | ~~Récupération des clips et des poids sur le poste P2~~ — **fermé le 15/12/2026** (voir §6.1, DEC-08) | P2 | — |
+| OUV-07 | Configurer un stockage DVC partagé (`dvc remote add -d`) pour que `dvc pull` fonctionne sur un nouveau clone | P4 | Sprint 2 |
 | OUV-02 | Annotation et relecture croisée des 4 vidéos | P2 + relecteur | Sprint 2–3 |
 | OUV-03 | Évaluation `test` et report des chiffres (R-01) | P2 | Sprint 4 |
 | OUV-04 | Vérifier source et licence des vidéos | P2 + P4 | Avant la remise |

@@ -46,7 +46,7 @@ Un fichier dont le nom commence par `_` est ignoré par le chargeur.
 
 ## Protocole d'annotation
 
-1. Récupérer les vidéos (`dvc pull` ou copie locale fournie par P4) dans `data/clips/`.
+1. Récupérer les vidéos dans `data/clips/`. Tant qu'aucun remote DVC n'est configuré, `dvc pull` échoue : les restaurer depuis l'historique Git, par exemple `git cat-file blob 3f8afe0:data/clips/<vidéo> > data/clips/<vidéo>`, puis vérifier avec `dvc commit -f data/clips.dvc` (le manifeste ne doit pas changer).
 2. Ouvrir l'outil : `python -B -m scripts.annotate_crossings data/annotations/<vidéo>.json --annotator P2`.
 3. Touche `l` puis deux clics : placer la ligne en travers de la chaussée, là où les véhicules sont bien visibles et peu masqués. Enregistrer (`s`).
 4. Parcourir la vidéo (`espace`, `a`/`d`, `A`/`D`). À chaque passage, se placer sur l'image du franchissement et appuyer sur `c`, `m`, `b` ou `t`. `tab` change le sens courant, `u` annule.
@@ -56,4 +56,4 @@ Un fichier dont le nom commence par `_` est ignoré par le chargeur.
 
 ## État actuel
 
-Les quatre fichiers sont des **brouillons** : la ligne est provisoire (horizontale à y = 500 px) et aucun passage n'est encore saisi. Les vidéos n'étaient pas disponibles sur le poste de la personne 2 lors de la création. La source exacte et la licence des vidéos restent à confirmer (noms au format Pexels).
+Les quatre fichiers sont des **brouillons** : la ligne est provisoire (horizontale à y = 500 px) et aucun passage n'est encore saisi. Les vidéos sont désormais disponibles sur le poste de la personne 2 (15/12/2026). La source exacte et la licence des vidéos restent à confirmer (noms au format Pexels).

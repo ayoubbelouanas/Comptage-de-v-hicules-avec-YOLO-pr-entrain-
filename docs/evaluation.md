@@ -125,11 +125,11 @@ Chaque exécution crée `results/evaluation/<split>-<horodatage>/` (non versionn
 
 ## 7. Résultats
 
-> **Pas encore de résultats réels.** Au 15 décembre 2026, les vidéos et les poids YOLO ne sont pas présents sur le poste de la personne 2 (ressources DVC locales au poste de P1) et aucune vérité terrain n'est validée. Aucun chiffre de précision du comptage ne peut donc être annoncé. Les 82 tests automatiques valident les règles de comptage et le calcul des métriques sur des données simulées, pas la performance sur vidéo réelle.
+> **Pas encore de résultats réels.** Au 15 décembre 2026, les vidéos et les poids YOLO sont disponibles sur le poste de la personne 2 (restaurés et vérifiés, voir la [traçabilité](comptage/tracabilite.md)), mais aucune vérité terrain n'est encore saisie ni validée. Aucun chiffre de précision du comptage ne peut donc être annoncé. Les 82 tests automatiques valident les règles de comptage et le calcul des métriques sur des données simulées, pas la performance sur vidéo réelle.
 
 | Étape restante | Responsable | Prérequis |
 | --- | --- | --- |
-| Récupérer clips et poids | P4 → P2 | Stockage DVC partagé |
+| ~~Récupérer clips et poids~~ (fait le 15/12/2026) | P2 | — |
 | Placer les lignes et annoter les 4 vidéos, relecture croisée | P2 + un relecteur | Clips |
 | Régler hystérésis, tolérance, ligne sur `dev` | P2 | Annotations `dev` |
 | Évaluation `test` YOLO et baseline, report des chiffres ici | P2 | Annotations `test` validées, réglages figés |
