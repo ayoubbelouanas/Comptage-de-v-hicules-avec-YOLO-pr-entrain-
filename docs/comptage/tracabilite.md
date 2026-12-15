@@ -40,7 +40,7 @@ Ce document relie chaque exigence à son code, ses tests et son commit. Il trace
 | E-05 | Critères ≤ 10 % moyen, ≤ 20 % par vidéo | PR, EC §5 critères 1–2 | `AcceptanceCriteria`, `EvaluationSummary` | `TestSummary::test_criteria` | `c3fe992` |
 | E-06 | Comparer à la baseline | PR, EC §5 critère 6 | `compare_systems`, `format_markdown_report` | `test_compare_with_baseline_and_report` | `c3fe992` |
 | E-07 | Exécuter l'évaluation de bout en bout et tracer les runs | PR, EC §5 protocole | [evaluate_counting.py](../../scripts/evaluate_counting.py) (`run.json` : commit, versions, arguments ; MLflow facultatif) | — (nécessite vidéos et YOLO) | `671645f` |
-| V-01 | Tester cas limites, doublons, métriques | PR | 82 tests | [evidence/tests-p2.txt](evidence/tests-p2.txt) | `842d518`–`c3fe992` |
+| V-01 | Tester cas limites, doublons, métriques | PR | 82 tests P2 ; suite complète 353 réussis / 12 ignorés | [evidence/tests-p2.txt](evidence/tests-p2.txt) | `842d518`–`c3fe992` |
 | V-02 | Documenter résultats, écarts, limites | PR | [evaluation.md](../evaluation.md), ce document, [compte rendu](CONTRIBUTION_COMPTAGE_EVALUATION.md) | — | commit de documentation |
 | R-01 | Rapport chiffré, cibles atteintes | PR | — | — | ⏳ **ouvert** (voir §6) |
 
@@ -70,16 +70,16 @@ Commande de contrôle : `git log --stat origin/feature/ai-vision..feature/counti
 
 ## 5. Environnement de développement et de test
 
-| Élément | Valeur sur le poste P2 | Version épinglée du projet |
+| Élément | Environnement `.venv` du poste P2 | Version épinglée du projet |
 | --- | --- | --- |
 | OS | Windows 11 | — |
-| Python | 3.13.14 | 3.12 (P1, README) |
-| OpenCV | 5.1.0 | 4.13.0.92 (`requirements.txt`) |
+| Python | 3.13.14 (3.12 absent du poste) | 3.12 (P1, README) |
+| OpenCV | 4.13.0.92 | 4.13.0.92 (`requirements.txt`) |
 | NumPy | 2.4.4 | 2.4.4 |
-| pytest | 9.1.1 | 9.0.3 (`requirements-dev.txt`) |
-| Ultralytics / PyTorch | non installés | 8.4.63 / 2.12.1 |
+| pytest | 9.0.3 | 9.0.3 (`requirements-dev.txt`) |
+| Ultralytics / PyTorch | 8.4.63 / 2.12.1+cpu | 8.4.63 / 2.12.1 |
 
-Les modules P2 n'utilisent que la bibliothèque standard, NumPy et OpenCV (fonctions présentes dans les deux versions). Les tests doivent être rejoués dans l'environnement épinglé (CI de P4) avant fusion.
+Installation selon le README (`requirements-dev.txt`, paire PyTorch CPU), `pip check` sans conflit. Seul écart : Python 3.13 au lieu de 3.12. Suite complète : **353 réussis, 0 échec, 12 ignorés** (poids et clips absents) — [trace](evidence/tests-p2.txt). Les modules P2 n'utilisent que la bibliothèque standard, NumPy et OpenCV.
 
 ## 6. Données et ressources
 

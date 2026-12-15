@@ -45,9 +45,9 @@ D'après la fiche de responsabilité P2 du plan de réalisation, voici l'état d
 
 ## 4. Validation
 
-- **82 tests** P2 : 40 pour le compteur, 28 pour l'évaluation, 14 pour la baseline. Ils tournent en moins de 2 s sans modèle ni vidéo réelle. Avec les 105 tests de contrats et de configuration de P1, **187 tests réussis** ([trace complète](evidence/tests-p2.txt)).
+- **82 tests** P2 : 40 pour le compteur, 28 pour l'évaluation, 14 pour la baseline. Ils tournent en moins de 2 s sans modèle ni vidéo réelle. Ils font partie de la suite complète du dépôt ([trace complète](evidence/tests-p2.txt)).
 - La baseline est testée sur des images et une vidéo MP4 **synthétiques** : un carré qui traverse la ligne est compté exactement une fois, et une scène fixe ne donne aucun passage.
-- La suite complète du dépôt donne 30 échecs sur mon poste. Ils concernent uniquement les tests de P1 qui importent `ultralytics`, paquet non installé ici. Mes modifications ne touchent aucun fichier de P1.
+- Suite complète du dépôt dans l'environnement épinglé (`.venv`, PyTorch 2.12.1 CPU, Ultralytics 8.4.63, OpenCV 4.13.0) : **353 tests réussis, 0 échec, 12 ignorés**. Les 12 tests ignorés sont des tests d'intégration de P1 qui exigent les poids YOLO et les clips, absents du poste. Mes modifications ne touchent aucun fichier de P1.
 
 ## 5. Ce qui reste à faire
 
