@@ -54,7 +54,8 @@ Ce document relie chaque exigence à son code, ses tests et son commit. Il trace
 | `671645f` | Outils d'annotation, d'évaluation et de démonstration | `scripts/annotate_crossings.py`, `scripts/evaluate_counting.py`, `scripts/demo_counting.py` |
 | `3cdefba` | Documentation, compte rendu, traçabilité, preuve des tests | `docs/evaluation.md`, `docs/comptage/`, `data/annotations/README.md` |
 | `acf9ac3` | Suite complète rejouée dans l'environnement épinglé (353 réussis, 12 ignorés) | `docs/comptage/` |
-| *ce commit* | Ressources restaurées et vérifiées, suite complète 365 réussis, mise à jour de la traçabilité | `docs/comptage/`, `docs/evaluation.md`, `data/annotations/README.md` |
+| `c8a97c8` | Ressources restaurées et vérifiées, suite complète 365 réussis, mise à jour de la traçabilité | `docs/comptage/`, `docs/evaluation.md`, `data/annotations/README.md` |
+| *ce commit* | Outil d'annotation à la souris ; première annotation de `19310840` (78 passages, brouillon) et contrôle de cohérence | `scripts/annotate_crossings.py`, `data/annotations/19310840-hd_1280_720_25fps.json`, `docs/comptage/tracabilite.md`, `data/annotations/README.md` |
 
 Commande de contrôle : `git log --stat origin/feature/ai-vision..feature/counting-evaluation`.
 
@@ -70,6 +71,8 @@ Commande de contrôle : `git log --stat origin/feature/ai-vision..feature/counti
 | DEC-06 | Tolérance d'appariement 15 images | ≈ 0,6 s à 25 images/s ; à confirmer sur dev | Oui : `--tolerance-frames` |
 | DEC-07 | Aucun chiffre de performance publié | Pas encore de vérité terrain validée | Levée après R-01 |
 | DEC-08 | Ressources restaurées depuis l'historique Git (`3f8afe0`) et non par `dvc pull` | `.dvc/config` ne définit aucun remote : `dvc pull` échoue (« No remote provided ») ; procédure de restauration prévue par le README | Oui : remplacer par `dvc pull` quand OUV-07 sera fermé |
+| DEC-10 | Outil d'annotation piloté à la souris (boutons sous la vidéo), clavier facultatif | La saisie au clavier n'a pas fonctionné en pratique (focus de fenêtre) | Oui |
+| DEC-11 | Sens de `19310840` laissés tels que saisis, non corrigés d'après YOLO | La vérité terrain doit rester humaine et indépendante du système évalué | — |
 | DEC-09 | Modification de `.dvc/.gitignore` faite par DVC (`/cache`) annulée | Fichier de P4 ; le cache est déjà ignoré par `/.dvc/cache/` dans le `.gitignore` racine | — |
 
 ## 5. Environnement de développement et de test
@@ -112,6 +115,23 @@ Installation selon le README (`requirements-dev.txt`, paire PyTorch CPU), `pip c
 
 Aucun de ces fichiers n'est commité (`/data/clips/`, `/yolo/*.pt`, `/.dvc/cache/` ignorés).
 
+### 6.2 Première annotation de `19310840` et contrôle de cohérence (15/12/2026)
+
+Annotation à la souris par P2 : **78 passages** (68 `car`, 10 `motorcycle`), images 0 à 1220 (`annotated_frames = 1221`), statut `draft`, ligne y = 520 px de x = 360 à 940.
+
+Contrôle de cohérence (non utilisé pour corriger la vérité terrain) : YOLO26n + ByteTrack + `LineCounter` sur les mêmes 1 221 images, même ligne, tolérance 15 images.
+
+| | `in` | `out` | Total |
+| --- | ---: | ---: | ---: |
+| Annotation P2 | 78 | 0 | 78 |
+| YOLO (contrôle) | 44 | 31 | 75 |
+
+- Sens ignoré : 63 passages appariés, 12 prédits sans correspondance, 15 réels manqués.
+- Sens pris en compte : 42 appariés.
+- 6 des 9 clics positionnés sont à droite du terre-plein (x > 637, voies `out`) mais saisis `in`.
+
+**Conclusion** : le total tous sens confondus est cohérent ; le sens n'est pas fiable (OUV-08). Ces chiffres ne sont **pas** des résultats d'évaluation : l'annotation n'est ni complète ni relue.
+
 Les annotations ne contiennent ni image, ni plaque, ni donnée personnelle : seulement un numéro d'image, une catégorie et un sens (EC §4).
 
 ## 7. Points ouverts
@@ -119,6 +139,7 @@ Les annotations ne contiennent ni image, ni plaque, ni donnée personnelle : seu
 | # | Point | Responsable | Échéance indicative |
 | --- | --- | --- | --- |
 | ~~OUV-01~~ | ~~Récupération des clips et des poids sur le poste P2~~ — **fermé le 15/12/2026** (voir §6.1, DEC-08) | P2 | — |
+| OUV-08 | `19310840` : reprendre le sens des 78 passages (tous saisis `in`), annoter les images 1221–1715, relecture croisée | P2 + relecteur | Avant évaluation |
 | OUV-07 | Configurer un stockage DVC partagé (`dvc remote add -d`) pour que `dvc pull` fonctionne sur un nouveau clone | P4 | Sprint 2 |
 | OUV-02 | Annotation et relecture croisée des 4 vidéos | P2 + relecteur | Sprint 2–3 |
 | OUV-03 | Évaluation `test` et report des chiffres (R-01) | P2 | Sprint 4 |
