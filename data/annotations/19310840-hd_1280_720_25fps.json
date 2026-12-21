@@ -1,0 +1,429 @@
+{
+  "video": "19310840-hd_1280_720_25fps.mp4",
+  "split": "dev",
+  "status": "draft",
+  "fps": 25.0,
+  "frame_count": 1716,
+  "annotated_frames": 1221,
+  "line": {
+    "name": "ligne_principale",
+    "start": [
+      360.0,
+      520.0
+    ],
+    "end": [
+      940.0,
+      520.0
+    ],
+    "directions": [
+      "in",
+      "out"
+    ]
+  },
+  "source": "Fichier local data/clips/ (DVC). Nom au format Pexels : source exacte à confirmer.",
+  "license": "À vérifier avant toute redistribution.",
+  "annotator": "P2 - Oussama BANANI",
+  "annotated_on": "2026-12-15",
+  "notes": "Ligne y = 520 px, x = 360 à 940 ; 'in' = voies de gauche (vers la caméra), 'out' = voies de droite. Première passe du 15/12/2026 (78 passages, images 0 à 1220 ; images 1221 à 1715 non annotées). LIMITE CONNUE : tous les passages ont été saisis en 'in', y compris ceux des voies 'out' (6 des 9 clics positionnés sont à x > 637). Le total tous sens confondus est exploitable ; le sens ne l'est pas. À reprendre (sens) puis relire avant de passer en 'validated'.",
+  "events": [
+    {
+      "frame_index": 67,
+      "class_name": "motorcycle",
+      "direction": "in",
+      "note": "clic x=825 y=524"
+    },
+    {
+      "frame_index": 79,
+      "class_name": "car",
+      "direction": "in",
+      "note": "clic x=756 y=529"
+    },
+    {
+      "frame_index": 98,
+      "class_name": "car",
+      "direction": "in",
+      "note": "clic x=811 y=524"
+    },
+    {
+      "frame_index": 121,
+      "class_name": "motorcycle",
+      "direction": "in",
+      "note": "clic x=671 y=505"
+    },
+    {
+      "frame_index": 138,
+      "class_name": "car",
+      "direction": "in",
+      "note": "clic x=569 y=524"
+    },
+    {
+      "frame_index": 156,
+      "class_name": "car",
+      "direction": "in",
+      "note": "clic x=615 y=561"
+    },
+    {
+      "frame_index": 169,
+      "class_name": "car",
+      "direction": "in",
+      "note": "clic x=757 y=537"
+    },
+    {
+      "frame_index": 178,
+      "class_name": "car",
+      "direction": "in",
+      "note": "clic x=540 y=504"
+    },
+    {
+      "frame_index": 193,
+      "class_name": "car",
+      "direction": "in",
+      "note": "clic x=735 y=492"
+    },
+    {
+      "frame_index": 209,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 216,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 230,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 238,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 252,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 261,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 272,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 287,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 299,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 326,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 335,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 344,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 371,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 382,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 394,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 419,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 440,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 452,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 525,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 545,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 574,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 584,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 613,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 638,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 651,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 663,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 675,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 680,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 708,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 724,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 741,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 758,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 795,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 809,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 859,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 870,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 882,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 889,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 903,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 910,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 935,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 945,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 955,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 961,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 973,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 981,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 987,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1005,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1011,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1017,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1028,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1034,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1045,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1057,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1066,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1081,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1092,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1102,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1111,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1121,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1131,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1140,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1146,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1158,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1181,
+      "class_name": "motorcycle",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1194,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1207,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1214,
+      "class_name": "car",
+      "direction": "in"
+    },
+    {
+      "frame_index": 1220,
+      "class_name": "car",
+      "direction": "in"
+    }
+  ]
+}

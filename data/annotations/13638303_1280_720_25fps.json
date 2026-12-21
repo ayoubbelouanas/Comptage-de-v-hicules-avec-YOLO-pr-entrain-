@@ -1,0 +1,29 @@
+{
+  "video": "13638303_1280_720_25fps.mp4",
+  "split": "test",
+  "status": "draft",
+  "fps": 25.0,
+  "frame_count": 2043,
+  "annotated_frames": null,
+  "line": {
+    "name": "ligne_principale",
+    "start": [
+      0.0,
+      500.0
+    ],
+    "end": [
+      1280.0,
+      500.0
+    ],
+    "directions": [
+      "in",
+      "out"
+    ]
+  },
+  "source": "Fichier local data/clips/ (DVC). Nom au format Pexels : source exacte à confirmer.",
+  "license": "À vérifier avant toute redistribution.",
+  "annotator": "",
+  "annotated_on": "",
+  "notes": "Brouillon : ligne horizontale provisoire (y = 500 px, 'in' = vers le bas de l'image). Positionner la ligne sur la chaussée puis annoter les passages avec scripts/annotate_crossings.py.",
+  "events": []
+}
