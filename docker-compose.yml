@@ -1,8 +1,8 @@
 services:
   platform:
     build: .
-    env_file:
-      - .env
+    environment:
+      PLATFORM_API_KEY: ${PLATFORM_API_KEY:?Run python -m scripts.create_env}
     ports:
       - "127.0.0.1:8501:8501"
     read_only: true

@@ -63,10 +63,27 @@ docker compose down
 
 L’interface est accessible sur http://localhost:8501. L’image utilise le CPU. Le port est lié à l’interface locale. Pour un déploiement exposé, prévoir une authentification adaptée et HTTPS devant Streamlit.
 
+## MLOps et supervision
+
+Le [guide MLOps](docs/mlops.md) explique comment retrouver une analyse dans Grafana,
+reproduire une évaluation avec DVC et récupérer le checkpoint associé dans MLflow.
+Pour un premier essai sans vidéos, créer `.env` comme indiqué plus haut. Si ce fichier
+existe déjà, y ajouter un mot de passe distinct `GRAFANA_ADMIN_PASSWORD`.
+
+```bash
+docker compose -f docker-compose.demo.yml -f docker-compose.mlops.yml up --build -d
+```
+
+Dans [Streamlit](http://localhost:8501), cliquer sur **Envoyer une analyse simulée à Grafana**.
+Dans [Grafana](http://localhost:3000), ouvrir **Comptage de véhicules** et choisir le mode
+`demo`. Le compteur augmente de six passages. Les évaluations envoyées au serveur sont
+consultables dans [MLflow](http://localhost:5000).
+
 ## Tests et développement
 
 ```bash
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt -r requirements-mlops.txt
+ruff check .
 python -m pytest tests -q
 ```
 
@@ -83,6 +100,8 @@ Les tests ne nécessitent généralement pas de poids ni de vidéos privées. Le
 | `scripts/` | Exemples, évaluation, extraction d’images et gestion locale |
 | `data/annotations/` | Annotations de référence |
 | `configs/` | Profils de vision |
+| `monitoring/` | Prometheus, Tempo et tableau de bord Grafana |
+| `dvc.yaml`, `params.yaml` | Évaluation reproductible sur le jeu de développement |
 | `tests/` | Tests automatisés |
 | `.github/workflows/` | Intégration continue |
 | `docs/` | Guides, méthodologie et sources |

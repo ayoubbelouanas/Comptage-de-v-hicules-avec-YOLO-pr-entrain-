@@ -14,8 +14,8 @@ Pour chaque annotation retenue dans ``data/annotations/`` :
 
 Sorties dans ``results/evaluation/<horodatage>/`` (non versionné) :
 ``run.json`` (paramètres, versions, commit), ``events_<système>_<vidéo>.json``,
-``summary.json`` et ``report.md``. Avec ``--mlflow``, paramètres et métriques
-sont aussi enregistrés dans MLflow si le paquet est installé.
+``summary.json`` et ``report.md``. Avec ``--mlflow``, les paramètres, les métriques
+et le checkpoint YOLO évalué sont aussi enregistrés dans MLflow.
 """
 
 from __future__ import annotations
@@ -27,9 +27,10 @@ import platform
 import subprocess
 import sys
 from datetime import datetime
+from hashlib import file_digest
 from pathlib import Path
 
-from monprojet.config import CLIPS_DIR, PROJECT_ROOT, RESULTS_DIR, AppConfig
+from monprojet.config import CLIPS_DIR, MODEL_PATH, PROJECT_ROOT, RESULTS_DIR, AppConfig
 from monprojet.counter import CounterConfig, LineCounter, save_events
 from monprojet.evaluation import (
     AcceptanceCriteria,
@@ -94,6 +95,35 @@ def run_baseline(annotation, counter_config: CounterConfig, args) -> tuple:
     return result.summary.events, {"processing_fps": data["processing_fps"], "processed_frames": result.processed_frames}
 
 
+def _digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def _log_evaluation(run_info, metrics, output: Path) -> None:
+    import mlflow
+
+    from scripts.log_yolo_model import EXPERIMENT, log_checkpoint, tracking_uri
+
+    mlflow.set_tracking_uri(tracking_uri())
+    mlflow.set_experiment(EXPERIMENT)
+    arguments = run_info["arguments"]
+    with mlflow.start_run(run_name=f"counting-{arguments['split']}") as run:
+        mlflow.log_params({k: v for k, v in arguments.items() if v is not None})
+        mlflow.set_tags({
+            "git_commit": str(run_info["git_commit"]),
+            "annotations": "draft" if "draft" in run_info["annotation_status"].values() else "validated",
+            "clips_manifest_sha256": run_info["clips_manifest_sha256"],
+        })
+        mlflow.log_artifact(str(PROJECT_ROOT / "data/clips.dvc"), artifact_path="data")
+        mlflow.log_artifacts(str(output))
+        for system, values in metrics.items():
+            model_id = log_checkpoint(MODEL_PATH) if system == "yolo" else None
+            mlflow.log_metrics({f"{system}_{key}": value for key, value in values.items()}, model_id=model_id)
+        (output / "mlflow_run_id.txt").write_text(run.info.run_id + "\n", encoding="utf-8")
+        print(f"Run MLflow · {run.info.run_id}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--annotations", type=Path, default=ANNOTATIONS_DIR)
@@ -107,8 +137,14 @@ def main() -> int:
     parser.add_argument("--device", choices=("cpu", "cuda:0"), default="cpu")
     parser.add_argument("--max-frames", type=int, default=None)
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--metrics-file", type=Path, help="Fichier JSON pour dvc metrics show.")
     parser.add_argument("--mlflow", action="store_true", help="Enregistrer le run dans MLflow.")
     args = parser.parse_args()
+    if args.mlflow:
+        try:
+            import mlflow  # noqa: F401
+        except ImportError:
+            parser.error("Installer requirements-mlops.txt pour utiliser --mlflow.")
     os.environ.setdefault("YOLO_OFFLINE", "true")
     os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 
@@ -126,6 +162,8 @@ def main() -> int:
         "versions": _versions(),
         "arguments": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "videos": [a.video for a in annotations],
+        "clips_manifest_sha256": _digest(PROJECT_ROOT / "data/clips.dvc"),
+        "clip_sha256": {a.video: _digest(CLIPS_DIR / a.video) for a in annotations},
         "annotation_status": {a.video: a.status for a in annotations},
     }
     (output / "run.json").write_text(json.dumps(run_info, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -162,21 +200,14 @@ def main() -> int:
     print(report)
     print(f"Résultats : {output}")
 
+    metrics = {
+        item["system"]: {k: v for k, v in item.items() if type(v) in (int, float)}
+        for item in payload["summaries"]
+    }
+    if args.metrics_file:
+        args.metrics_file.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     if args.mlflow:
-        try:
-            import mlflow
-        except ImportError:
-            print("MLflow absent : enregistrement ignoré.", file=sys.stderr)
-        else:
-            with mlflow.start_run(run_name=f"counting-{args.split}-{stamp}"):
-                mlflow.log_params({k: v for k, v in run_info["arguments"].items() if v is not None})
-                mlflow.set_tag("git_commit", str(run_info["git_commit"]))
-                for summary in summaries:
-                    for key in ("mean_relative_error_pct", "total_absolute_error", "precision", "recall", "f1"):
-                        value = summary.to_dict()[key]
-                        if value is not None:
-                            mlflow.log_metric(f"{summary.system}_{key}", float(value))
-                mlflow.log_artifacts(str(output))
+        _log_evaluation(run_info, metrics, output)
     return 0
 
 

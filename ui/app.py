@@ -18,6 +18,7 @@ from monprojet.contracts import PipelineError
 from monprojet.counter import CounterConfig, CountingLine, LineCounter
 from monprojet.export import summary_to_csv
 from monprojet.pipeline import process_video
+from ui import monitoring
 from ui.auth import require_access
 from ui.components.dashboard import render_dashboard
 from ui.components.demo import render_demo
@@ -184,16 +185,22 @@ def main() -> None:
                         allowed_directions=tuple(directions[name] for name in selected_directions),
                     ))
                     xai = VisualExplainer(counter) if explain else None
-                    report = process_video(
-                        config, tracking=True, on_frame=xai if xai else counter,
-                        on_progress=update, on_preview=xai.preview if xai else None,
-                    )
-                    summary = counter.summary()
-                    video_bytes, web_ready = (
-                        browser_video(report.output_path, codec == "avc1")
-                        if report.output_path else (None, False)
-                    )
+                    with monitoring.analysis("yolo") as analysis:
+                        with monitoring.stage("yolo.bytetrack"):
+                            report = process_video(
+                                config, tracking=True, on_frame=xai if xai else counter,
+                                on_progress=update, on_preview=xai.preview if xai else None,
+                            )
+                        summary = counter.summary()
+                        analysis.events = summary.events
+                        analysis.processed_frames = report.processed_frames
+                        with monitoring.stage("video.export"):
+                            video_bytes, web_ready = (
+                                browser_video(report.output_path, codec == "avc1")
+                                if report.output_path else (None, False)
+                            )
                     st.session_state["vehicle_result"] = {
+                        "trace_id": analysis.trace_id,
                         "signature": signature, "summary": summary.to_dict(),
                         "csv": summary_to_csv(summary), "video": video_bytes,
                         "web_ready": web_ready, "fps": report.processing_fps, "device": device,
@@ -211,6 +218,8 @@ def main() -> None:
     result = st.session_state.get("vehicle_result")
     if result:
         render_dashboard(result["summary"])
+        if result.get("trace_id"):
+            st.caption(f"Trace Tempo · {result['trace_id']}")
         if result["fps"] is not None:
             st.caption(f"Débit de traitement : {result['fps']:.1f} images/s · {result['device']}")
         st.download_button("Télécharger le CSV", result["csv"], "vehicle_count.csv", "text/csv")

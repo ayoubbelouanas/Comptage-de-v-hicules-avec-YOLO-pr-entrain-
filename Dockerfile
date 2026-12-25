@@ -16,10 +16,13 @@ RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' \
     libgl1 libglib2.0-0t64 \
     && rm -rf /var/lib/apt/lists/*
 
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m pip install --cache-dir /root/.cache/pip --timeout 120 --no-deps \
+      torch==2.12.1 torchvision==0.27.1 --index-url https://download.pytorch.org/whl/cpu
 COPY requirements.txt requirements-ui.txt ./
-RUN python -m pip install --no-cache-dir torch==2.12.1 torchvision==0.27.1 \
-      --index-url https://download.pytorch.org/whl/cpu \
-    && python -m pip install --no-cache-dir -r requirements-ui.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m pip install --cache-dir /root/.cache/pip --timeout 120 -r requirements-ui.txt \
+    && python -m pip check
 
 COPY monprojet/ monprojet/
 COPY ui/ ui/
@@ -32,7 +35,7 @@ RUN groupadd --gid 10001 appuser \
     && chown -R appuser:appuser /app/results
 
 USER 10001:10001
-EXPOSE 8501
+EXPOSE 8501 9100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"
-CMD ["python", "-m", "streamlit", "run", "ui/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--browser.gatherUsageStats=false"]
+CMD ["python", "-m", "ui.serve"]
