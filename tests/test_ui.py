@@ -9,6 +9,7 @@ from streamlit.testing.v1 import AppTest
 import monprojet.config as config
 import monprojet.pipeline as pipeline
 import ui.device as device
+from ui import monitoring
 from ui.auth import key_fingerprint
 
 
@@ -33,7 +34,7 @@ def test_local_clip_to_dashboard(tmp_path, monkeypatch, gpu, expected):
         calls.append(settings)
         assert tracking
         on_progress(SimpleNamespace(percentage=100, processed_frames=3, stop_reason="end_of_stream"))
-        return SimpleNamespace(output_path=None, processing_fps=10.0)
+        return SimpleNamespace(output_path=None, processing_fps=10.0, processed_frames=3)
 
     monkeypatch.setattr(pipeline, "process_video", fake_process)
     app = AppTest.from_file("ui/app.py")
@@ -58,6 +59,7 @@ def test_local_clip_to_dashboard(tmp_path, monkeypatch, gpu, expected):
 
 
 def test_demo_without_private_resources(tmp_path, monkeypatch):
+    monkeypatch.setattr(monitoring, "enabled", True)
     monkeypatch.setattr(config, "MODEL_PATH", tmp_path / "missing.pt")
     monkeypatch.setattr(config, "CLIPS_DIR", tmp_path / "missing-clips")
     key = "test-key-" + "a" * 32
@@ -68,3 +70,18 @@ def test_demo_without_private_resources(tmp_path, monkeypatch):
     assert not app.exception
     assert app.metric[0].value == "6"
     assert any("données simulées" in item.value for item in app.info)
+
+    def total(mode):
+        return sum(
+            sample.value
+            for metric in monitoring.registry.collect()
+            for sample in metric.samples
+            if sample.name == "vehicle_crossings_total" and sample.labels["mode"] == mode
+        )
+
+    demo, real = total("demo"), total("yolo")
+    app.button[0].click().run()
+    app.run()
+    assert not app.exception
+    assert total("demo") == demo + 6
+    assert total("yolo") == real

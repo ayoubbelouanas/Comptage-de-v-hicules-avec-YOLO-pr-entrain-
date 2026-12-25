@@ -1,0 +1,23 @@
+stages:
+  evaluate:
+    cmd: >-
+      python -m scripts.evaluate_counting --split dev --include-draft
+      --confidence ${confidence} --tolerance-frames ${tolerance_frames}
+      --output results/dvc --metrics-file metrics.json --mlflow
+    deps:
+      - monprojet
+      - scripts/evaluate_counting.py
+      - scripts/log_yolo_model.py
+      - requirements.txt
+      - requirements-mlops.txt
+      - data/annotations
+      - data/clips
+      - yolo/yolo26n.pt
+    params:
+      - confidence
+      - tolerance_frames
+    outs:
+      - results/dvc
+    metrics:
+      - metrics.json:
+          cache: false

@@ -3,6 +3,7 @@ import streamlit as st
 
 from monprojet.counter import CountSummary, CrossingEvent
 from monprojet.export import summary_to_csv
+from ui import monitoring
 from ui.components.dashboard import render_dashboard
 
 
@@ -18,5 +19,11 @@ def render_demo() -> None:
     )
     summary = CountSummary("demo", ("in", "out"), events)
     render_dashboard(summary.to_dict())
+    if monitoring.enabled and st.button("Envoyer une analyse simulée à Grafana"):
+        with monitoring.analysis("demo") as analysis:
+            analysis.events = events
+        st.success("Six passages simulés enregistrés.")
+        if analysis.trace_id:
+            st.caption(f"Trace Tempo · {analysis.trace_id}")
     st.download_button("Télécharger le CSV simulé", summary_to_csv(summary),
                        "demo_count.csv", "text/csv")
