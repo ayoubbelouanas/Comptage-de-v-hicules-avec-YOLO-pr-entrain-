@@ -1,0 +1,38 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\addbibresource{references.bib}
+\title{Méthodologie du comptage de véhicules}
+\author{Équipe du projet}
+\date{Version de développement}
+\begin{document}
+\maketitle
+
+\section{Données et modèle}
+Le détecteur utilise les poids pré-entraînés YOLO26n distribués par
+Ultralytics \cite{ultralyticsYolo26}. Les classes de véhicules retenues
+appartiennent au jeu de données COCO \cite{lin2014coco}.
+Les vidéos locales servent au traitement et à l'évaluation du projet.
+Leur provenance exacte et leur licence restent à confirmer auprès des
+contributeurs. Si elles proviennent de Pexels, consulter les conditions
+applicables \cite{pexelsLicense} et conserver le lien original de chaque clip.
+
+\section{Échantillonnage}
+Pour préparer des images candidates à l'annotation, le script extrait une
+image toutes les trois secondes environ, selon la cadence du fichier.
+Cette règle réduit la répétition temporelle sans garantir des images
+indépendantes. Le suivi et le comptage continuent à traiter les images
+successives de la vidéo.
+
+\section{Ajustement du modèle}
+La version de développement utilise les poids pré-entraînés sans ajustement fin.
+Un ajustement pourrait être étudié si une évaluation annotée révèle des
+erreurs persistantes sur les scènes cibles. Il faudrait des boîtes de
+véhicules vérifiées, des vidéos autorisées et une séparation des ensembles
+par vidéo avant l'entraînement. Les résultats seraient comparés au modèle
+de référence sur des vidéos de test réservées.
+
+\printbibliography
+\end{document}
