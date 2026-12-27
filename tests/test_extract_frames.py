@@ -35,7 +35,7 @@ def test_extract_manifest(tmp_path):
     assert [f["seconds"] for f in result["frames"]] == [0, 3, 6]
     assert result["project_version"] == __version__
     assert len(result["video_sha256"]) == 64
-    assert json.loads((target / "manifest.json").read_text()) == result
+    assert json.loads((target / "manifest.json").read_text(encoding="utf-8")) == result
     assert all((target / f["file"]).is_file() for f in result["frames"])
     with pytest.raises(FileExistsError):
         extract_frames(video, target)

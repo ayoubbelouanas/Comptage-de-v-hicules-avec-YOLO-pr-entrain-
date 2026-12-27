@@ -132,6 +132,10 @@ def main() -> int:
     parser.add_argument("--systems", nargs="+", choices=("yolo", "baseline"), default=["yolo", "baseline"])
     parser.add_argument("--tolerance-frames", type=int, default=15)
     parser.add_argument("--hysteresis", type=float, default=4.0)
+    parser.add_argument(
+        "--repeat-policy", choices=("once_per_track", "once_per_direction"), default="once_per_track",
+        help="once_per_direction compte aussi le retour d'un véhicule qui fait demi-tour.",
+    )
     parser.add_argument("--max-gap-frames", type=int, default=30)
     parser.add_argument("--confidence", type=float, default=AppConfig().confidence_threshold)
     parser.add_argument("--device", choices=("cpu", "cuda:0"), default="cpu")
@@ -175,7 +179,8 @@ def main() -> int:
         evaluations = []
         for annotation in annotations:
             counter_config = CounterConfig(
-                line=annotation.line, hysteresis_px=args.hysteresis, max_gap_frames=args.max_gap_frames
+                line=annotation.line, hysteresis_px=args.hysteresis, max_gap_frames=args.max_gap_frames,
+                repeat_policy=args.repeat_policy,
             )
             print(f"[{system}] {annotation.video} …", flush=True)
             events, extra = runners[system](annotation, counter_config, args)
