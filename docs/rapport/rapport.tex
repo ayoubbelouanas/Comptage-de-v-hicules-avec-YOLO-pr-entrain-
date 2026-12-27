@@ -576,7 +576,7 @@ Le dépôt ne contient \textbf{aucune étiquette Git} et \code{\_\_version\_\_} 
 
 \paragraph{0.9 et 0.9.1 : exploiter.} Le pipeline DVC, l'enregistrement des évaluations dans MLflow et la pile Prometheus, Tempo et Grafana complètent la chaîne. La version 0.9.1 fige Starlette à une version compatible avec Streamlit 1.57, afin de rétablir la lecture de la vidéo annotée.
 
-\paragraph{0.9.2 : corriger.} Les 78 passages annotés portaient tous le sens \code{in}. Leur sens a été repris image par image, avec l'aide d'un assistant d'IA : 44 \code{in} et 34 \code{out}. Douze sens et deux catégories restent marqués \enquote{à vérifier} et attendent une relecture humaine. L'option \code{-{}-repeat-policy} est exposée dans les scripts, et un test qui échouait sous Windows à cause de l'encodage est corrigé. Cette version se trouve sur la branche \code{fix/annotation-sens-comptage}, qui n'est pas encore fusionnée.
+\paragraph{0.9.2 : corriger.} Les 78 passages annotés portaient tous le sens \code{in}. Leur sens a été repris image par image, avec l'aide d'un assistant d'IA : 44 \code{in} et 34 \code{out}. Douze sens et deux catégories restent marqués \enquote{à vérifier} et attendent une relecture humaine. L'option \code{-{}-repeat-policy} est exposée dans les scripts, et un test qui échouait sous Windows à cause de l'encodage est corrigé. Cette version a été préparée sur la branche \code{fix/annotation-sens-comptage}, puis fusionnée dans \code{main}.
 
 \subsection{Vers la version 1.0}
 
