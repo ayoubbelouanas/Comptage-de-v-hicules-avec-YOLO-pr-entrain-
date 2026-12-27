@@ -1,0 +1,715 @@
+% Compilation : pdflatex rapport ; bibtex rapport ; pdflatex rapport (deux fois)
+% ou, en une commande : tectonic rapport.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{amsmath,graphicx,booktabs,tabularx,array,xcolor,enumitem,caption,fancyhdr,csquotes,float}
+\usepackage{listings,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\pgfplotsset{compat=1.17}
+\usepackage[backend=bibtex,style=numeric-comp,sorting=none,maxbibnames=6,giveninits=true]{biblatex}
+\addbibresource{references.bib}
+\DefineBibliographyExtras{french}{\restorecommand\mkbibnamefamily}
+\renewcommand*{\bibfont}{\small}
+\setlength{\bibitemsep}{2pt}
+\definecolor{emsi}{RGB}{0,142,56}
+\definecolor{gris}{RGB}{74,82,84}
+\usepackage[colorlinks=true,linkcolor=gris,citecolor=emsi,urlcolor=emsi]{hyperref}
+\hypersetup{pdftitle={Comptage de véhicules avec YOLO pré-entraîné},pdfauthor={O. Banani, A. Belouanas, Y. Lakbab, M. Nejjari}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small Comptage de véhicules avec YOLO pré-entraîné}\rhead{\small EMSI}\cfoot{\thepage}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\lstset{basicstyle=\ttfamily\small,frame=single,rulecolor=\color{gris!40},backgroundcolor=\color{gris!5},
+  columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false,aboveskip=8pt,belowskip=8pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\renewcommand{\_}{\textunderscore\allowbreak}
+\emergencystretch=3em
+\renewcommand{\arraystretch}{1.1}
+\tikzset{bloc/.style={draw=gris,rounded corners=2pt,fill=emsi!8,align=center,font=\small,minimum height=9mm,inner sep=4pt},
+  donnee/.style={bloc,fill=gris!8},fl/.style={-{Stealth[length=2mm]},gris,thick}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\includegraphics[width=0.62\textwidth]{figures/logo-emsi.png}\par
+\vspace{1.6cm}
+{\large Module\par}\vspace{2mm}
+{\Large\bfseries Déploiement d'applications intelligentes\par}
+\vspace{1.6cm}
+{\color{emsi}\rule{\textwidth}{1.2pt}}\par\vspace{6mm}
+{\large Rapport de projet \no 8\par}\vspace{4mm}
+{\Huge\bfseries Comptage de véhicules\\[2mm] avec YOLO pré-entraîné\par}
+\vspace{5mm}
+{\large Détection YOLO26n, suivi ByteTrack, franchissement de ligne\\ et chaîne de déploiement MLOps\par}
+\vspace{6mm}{\color{emsi}\rule{\textwidth}{1.2pt}}\par
+\vspace{1.6cm}
+\begin{minipage}[t]{0.48\textwidth}
+\raggedright\textbf{Réalisé par}\\[2mm]
+Oussama BANANI\\ Ayoub BELOUANAS\\ Younes LAKBAB\\ Mohamed NEJJARI
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\raggedleft\textbf{Professeur}\\[2mm]
+Fouad AGRAMELAL
+\end{minipage}
+\vfill
+{\large 27 décembre 2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\setcounter{page}{2}
+{\small\renewcommand{\baselinestretch}{0.88}\selectfont\tableofcontents}
+\newpage
+
+% =====================================================================
+\section{Contexte, objectif et périmètre}
+
+Compter à la main les véhicules d'une vidéo de circulation est long et source d'erreurs. Le projet fournit une application qui lit une vidéo MP4, détecte les véhicules, les suit d'une image à l'autre et compte ceux qui franchissent une ligne virtuelle. Le résultat est donné par catégorie (voiture, moto, bus, camion) et par sens de circulation.
+
+L'utilisateur visé est le gestionnaire d'un site ou d'un axe routier. Il compare les volumes de deux périodes, puis décide lui-même : l'application ne commande aucun équipement. Un sous-comptage masque une affluence réelle, un surcomptage peut déclencher une intervention inutile. Les deux erreurs sont donc mesurées séparément.
+
+Le module porte sur le \emph{déploiement} d'applications intelligentes. Le modèle n'est donc qu'une partie du travail. Il fallait aussi le rendre reproductible, l'exposer dans une interface, l'emballer dans un conteneur, tester le code et superviser le service. La littérature décrit cet ensemble sous le nom de MLOps~\cite{kreuzberger2023mlops}. Le tableau~\ref{tab:roles} donne la répartition du travail.
+
+\begin{table}[H]\centering\small
+\caption{Répartition des responsabilités, d'après l'historique Git.}\label{tab:roles}
+\begin{tabularx}{\textwidth}{@{}P{3.5cm}Y@{}}
+\toprule Membre & Contribution principale\\\midrule
+Younes LAKBAB & Vision : détecteur YOLO26n, adaptation de ByteTrack, pipeline vidéo, mesures sur CPU\\
+Oussama BANANI & Comptage et évaluation : ligne virtuelle, baseline OpenCV, annotations, métriques\\
+Ayoub BELOUANAS & Interface Streamlit, explicabilité, conteneur Docker, intégration continue, premiers usages de DVC et MLflow\\
+Mohamed NEJJARI & MLOps : pipeline DVC, suivi MLflow, Prometheus, Tempo et Grafana\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Critères d'acceptation.} L'étude de conception fixe six critères vérifiables :
+\begin{enumerate}
+\item une erreur relative moyenne d'au plus 10~\% sur les vidéos de test ;
+\item une erreur d'au plus 20~\% sur chaque vidéo ;
+\item l'affichage des quatre catégories ;
+\item aucun double comptage d'un même franchissement ;
+\item une utilisation sans modifier le code ;
+\item une erreur inférieure à celle d'une méthode simple sans apprentissage.
+\end{enumerate}
+
+\paragraph{Hors périmètre.} Le projet ne lit pas les plaques, ne reconnaît pas les personnes, n'estime pas la vitesse et ne réentraîne pas le modèle. L'assistant documentaire (RAG), facultatif dans le sujet, n'a pas été réalisé : il n'apporte rien au comptage.
+
+% =====================================================================
+\section{Données et sources}
+
+\subsection{Données d'apprentissage du modèle : COCO}
+
+Les poids utilisés ont été entraînés sur le jeu Microsoft COCO~\cite{lin2014coco}. Ce jeu rassemble des images de scènes courantes, annotées pour 80 catégories d'objets dans la version utilisée par les détecteurs. Il convient au projet pour deux raisons. Ses catégories contiennent déjà les quatre classes recherchées : \code{car} (2), \code{motorcycle} (3), \code{bus} (5) et \code{truck} (7). Ses objets apparaissent en contexte, souvent petits ou partiellement masqués, comme dans une scène de circulation.
+
+COCO n'est cependant pas un jeu de vidéosurveillance routière. Il n'a pas été constitué pour des vues routières en plongée, avec des véhicules lointains. La section~\ref{sec:resultats} montre une conséquence concrète pour les motos.
+
+\subsection{Vidéos du projet}
+
+Quatre vidéos servent au développement et à l'évaluation (tableau~\ref{tab:clips}). Toutes sont en $1280\times720$. Elles couvrent une autoroute de jour, un pont de nuit, une avenue urbaine et une voie rapide dense.
+
+\begin{table}[H]\centering\small
+\caption{Vidéos du projet. Le jeu \emph{dev} sert aux réglages, le jeu \emph{test} est réservé à la mesure finale.}\label{tab:clips}
+\begin{tabular}{@{}lrrrll@{}}
+\toprule Identifiant & Images/s & Images & Durée (s) & Scène & Jeu\\\midrule
+12133151 & 59,94 & 1\,849 & 30,85 & Autoroute, jour & dev\\
+19310840 & 25,00 & 1\,716 & 68,64 & Avenue urbaine, jour & dev\\
+13638303 & 25,00 & 2\,043 & 81,72 & Pont, nuit & test\\
+3779621 & 59,94 & 7\,227 & 120,57 & Voie rapide dense, contre-jour & test\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Leurs noms suivent le format de la plateforme Pexels, dont la licence générale est publique~\cite{pexelslicense}. La page d'origine et l'auteur de chaque vidéo n'ont pas été retrouvés. \textbf{La provenance reste donc à confirmer}, et aucun DOI ne leur est attribué. Pour cette raison, ce rapport ne reproduit aucune image de ces vidéos. Les fichiers sont exclus de la version actuelle du dépôt.
+
+\subsection{Vérité terrain}
+
+Un fichier JSON par vidéo décrit la ligne, puis chaque passage réel : image, catégorie et sens. L'outil \code{annotate\_crossings} permet cette saisie à la souris. Un fichier reste au statut \code{draft} jusqu'à sa relecture par une seconde personne, puis passe à \code{validated}. À ce jour, les quatre fichiers sont des brouillons. Seule la vidéo 19310840 contient des passages : 78, sur les 1\,221 premières images.
+
+\subsection{Données personnelles}
+
+Une vidéo de rue peut montrer des visages et des plaques. Le traitement est donc entièrement local, et seuls des totaux et des trajectoires anonymes sont produits. Les outils de supervision ne reçoivent ni image, ni nom de fichier, ni identifiant de piste.
+
+% =====================================================================
+\section{Architecture}
+
+La figure~\ref{fig:archi} présente la chaîne. Chaque étage répond à une seule question : où sont les véhicules, lequel est lequel, lequel a franchi la ligne.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=7mm and 8mm]
+\node[donnee](v){Vidéo\\MP4};
+\node[bloc,right=of v](o){OpenCV\\lecture BGR};
+\node[bloc,right=of o](y){YOLO26n\\boîtes, classes};
+\node[bloc,right=of y](t){ByteTrack\\identifiants};
+\node[bloc,right=of t](l){LineCounter\\franchissements};
+\node[bloc,below=12mm of l](x){ExplainedCounter\\preuves};
+\node[bloc,below=12mm of t](s){Streamlit\\tableau de bord};
+\node[donnee,below=12mm of y](c){CSV, MP4\\annoté};
+\node[bloc,below=12mm of o](m){Prometheus, Tempo\\Grafana};
+\draw[fl](v)--(o);\draw[fl](o)--(y);\draw[fl](y)--(t);\draw[fl](t)--(l);
+\draw[fl](l)--(x);\draw[fl](x)--(s);\draw[fl](s)--(c);
+\draw[fl](s.south)--++(0,-5mm)-|(m.south);
+\node[draw=emsi,dashed,rounded corners,fit=(o)(y)(t),inner sep=6pt,label={[font=\small,emsi]above:\code{process\_video}}]{};
+\end{tikzpicture}
+\caption{Chaîne de traitement, de la vidéo au tableau de bord.}\label{fig:archi}
+\end{figure}
+
+\subsection{Vue d'ensemble des technologies}
+
+Le tableau~\ref{tab:tech} résume les choix. Trois contraintes les ont guidés : fonctionner sans GPU, garder les vidéos sur le poste et rester maintenable par quatre personnes. Les sections suivantes détaillent chaque point.
+
+\begin{table}[H]\centering\small
+\caption{Technologies retenues, alternatives et raison principale du choix.}\label{tab:tech}
+\begin{tabularx}{\textwidth}{@{}P{2.6cm}P{3.1cm}P{3.5cm}Y@{}}
+\toprule Besoin & Retenu & Alternatives & Raison principale\\\midrule
+Langage & Python 3.12 & C++, Java & Bibliothèques de vision et de MLOps natives\\
+Lecture vidéo & OpenCV & PyAV, FFmpeg direct & Lecture, dessin et baseline dans un seul outil\\
+Détection & YOLO26n & YOLO11n, Faster R-CNN & Meilleur rapport précision-latence sur CPU\\
+Calcul & PyTorch & ONNX Runtime & Format natif des poids\\
+Suivi & ByteTrack & DeepSORT, BoT-SORT & Aucun second réseau\\
+Comptage & Règle géométrique & Zones, modèle appris & Exacte et explicable\\
+Interface & Streamlit & FastAPI et JavaScript & Un seul langage\\
+Déploiement & Docker Compose & Kubernetes & Un seul hôte\\
+Données & DVC & Git LFS & Empreintes et pipeline\\
+Expériences & MLflow & Weights \& Biases & Fonctionne en local\\
+Supervision & Prometheus, Tempo, Grafana & Pile Elastic, SaaS & Standards ouverts, auto-hébergés\\
+Qualité & pytest, Ruff, Actions & Jenkins, Flake8 & Intégrés au dépôt\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Python 3.12.} Python est le langage commun d'Ultralytics, de PyTorch, d'OpenCV et de Streamlit : aucune passerelle n'est nécessaire. Sa lenteur propre pèse peu, car les calculs lourds s'exécutent dans des bibliothèques compilées. La version 3.12 est un minimum : le code emploie l'instruction \code{type}, apparue avec elle, et des classes de données immuables à emplacements fixes (\code{frozen}, \code{slots}).
+
+\paragraph{OpenCV.} OpenCV décode les vidéos, dessine la ligne et les boîtes, encode le résultat et fournit la baseline MOG2. PyAV donnerait un contrôle plus fin des flux, mais ajouterait une dépendance sans supprimer OpenCV. Deux pièges ont été traités. Les images arrivent en ordre BGR et non RGB : le contrat l'impose explicitement. L'écriture vidéo peut échouer sans erreur : chaque fichier produit est donc relu, et son nombre d'images comparé à celui attendu, avant publication.
+
+\subsection{Contrats entre modules}
+
+Quatre personnes ont travaillé en parallèle. Les échanges passent donc par des types immuables définis dans \code{contracts.py} : \code{Detection}, \code{TrackedVehicle}, \code{FrameResult}. Ces classes vérifient leurs invariants à la construction : boîte non vide et contenue dans l'image, score entre 0 et 1, identifiant unique par image. Une donnée incohérente échoue donc à l'endroit où elle apparaît, et non trois modules plus loin.
+
+Le compteur ne connaît ni OpenCV, ni Ultralytics. Il reçoit des \code{FrameResult} et n'utilise que la bibliothèque standard. Ses règles se testent sans modèle ni vidéo, en quelques secondes. Ce découplage permet aussi d'utiliser exactement le même compteur avec la baseline.
+
+\begin{lstlisting}[language=Python]
+line = CountingLine((360, 520), (940, 520), directions=("in", "out"))
+counter = LineCounter(CounterConfig(line=line))
+process_video(config, tracking=True, on_frame=counter)
+counter.summary().by_direction
+\end{lstlisting}
+
+\subsection{Traitement en flux}
+
+Les images sont lues une à une et jamais accumulées. Sur la vidéo 19310840 complète, la mémoire du processus reste stable, avec un pic de 443,9~Mio pour 1\,716 images. Une vidéo plus longue demande plus de temps, pas davantage de mémoire. Les erreurs portent le nom de l'étape (\code{read}, \code{model}, \code{detect}, \code{track}, \code{write}) et l'indice de l'image, ce qui facilite le diagnostic dans l'interface comme dans les traces.
+
+% =====================================================================
+\section{Détection : YOLO26n}
+
+\subsection{Pourquoi un réseau de neurones ?}
+
+Une règle simple, comme la soustraction de fond, signale ce qui bouge sans dire ce que c'est. Elle confond une ombre avec un véhicule et fusionne deux voitures proches. Le besoin de quatre catégories impose un modèle appris. C'est le seul composant d'apprentissage de l'application : tout le reste relève de règles explicites.
+
+\subsection{Familles de détecteurs}
+
+Les détecteurs en deux étapes, comme Faster R-CNN~\cite{ren2017faster}, proposent d'abord des régions puis les classent. Ils sont précis mais coûteux. Les détecteurs en une étape, comme SSD~\cite{liu2016ssd} et YOLO~\cite{redmon2016yolo}, prédisent boîtes et classes en un seul passage du réseau. DETR~\cite{carion2020detr} supprime les étapes manuelles grâce à un transformeur et à une association un-à-un entre prédictions et objets.
+
+Le besoin est de traiter plusieurs milliers d'images sans GPU. Un modèle en une étape et de petite taille s'impose donc.
+
+\subsection{Ce qu'apporte YOLO26}
+
+YOLO26 est la famille de modèles publiée par Ultralytics en 2026~\cite{jocher2026yolo26}. D'autres chercheurs en ont aussi analysé les choix~\cite{sapkota2025yolo26}. Quatre évolutions comptent ici :
+
+\begin{description}[style=nextline,leftmargin=6mm]
+\item[Inférence de bout en bout.] Un détecteur classique produit plusieurs boîtes par objet, puis en supprime par NMS (\emph{non-maximum suppression}) selon leur recouvrement. Cette étape ajoute un seuil à régler et peut effacer un véhicule réel collé à un autre. YOLO26 propose une tête un-à-un qui fournit directement une boîte par objet, dans la lignée de YOLOv10~\cite{wang2024yolov10}.
+\item[Régression sans DFL.] La \emph{Distribution Focal Loss} est retirée de la prédiction des boîtes. La tête est plus légère et plus simple à exporter.
+\item[Attention aux petits objets.] L'affectation STAL garantit des exemples positifs aux petites cibles pendant l'entraînement.
+\item[Recette d'entraînement.] L'optimiseur MuSGD et une perte progressive orientent l'apprentissage vers la tête utilisée à l'inférence.
+\end{description}
+
+Nous avons vérifié le premier point sur nos poids : le modèle local annonce \code{end2end=True}. Faire passer le seuil d'IoU de 0 à 1 donne des sorties identiques sur l'image de contrôle. Aucune NMS classique n'est donc appliquée. Le paramètre est conservé pour la stabilité de l'interface, mais il est sans effet dans ce mode.
+
+\subsection{Pourquoi la variante \emph{nano} ?}
+
+\begin{table}[H]\centering\small
+\caption{Modèles comparés, entrée de 640 pixels. Valeurs publiées par Ultralytics~\cite{ultralyticsdocs}, sur un processeur serveur EPYC 9655 : elles servent à comparer les modèles, pas à prévoir la vitesse sur nos postes.}\label{tab:yolo}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule Modèle & mAP$_{50\text{-}95}$ COCO & Latence CPU (ms) & Paramètres (M) & FLOPs (G)\\\midrule
+YOLOv8n & 37,3 & 9,54 & 3,2 & 8,7\\
+YOLO11n & 39,5 & 8,66 & 2,6 & 6,5\\
+\textbf{YOLO26n} & \textbf{40,9} (40,1 sans NMS) & \textbf{5,49} & \textbf{2,4} & \textbf{5,5}\\
+YOLO26s & 48,6 (47,8 sans NMS) & 15,83 & 9,5 & 20,9\\
+YOLO26m & 53,1 (52,5 sans NMS) & 47,82 & 20,4 & 68,4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+À taille égale, YOLO26n est à la fois plus précis et plus rapide que ses prédécesseurs : sa latence CPU est inférieure de 37~\% à celle de YOLO11n. L'avantage de précision subsiste avec la tête sans NMS que nous utilisons (40,1 contre 39,5). La variante \emph{s} gagne 7,7 points de mAP, mais elle est 2,9 fois plus lente. Or l'inférence occupe déjà 90,4~\% de notre temps de traitement. Avec ce rapport, une vidéo de 69~s traitée en près de 4 minutes en demanderait environ dix. La variante \emph{n} est donc un compromis assumé en faveur du CPU, à réexaminer pour les petits véhicules.
+
+\subsection{Pourquoi pas de fine-tuning ?}
+
+Un ajustement supervisé demande des boîtes vérifiées autour de chaque véhicule. Nos annotations décrivent des \emph{passages}, pas des boîtes. Avec quatre vidéos, le risque de surapprentissage serait en outre élevé. Réentraîner sans avoir mesuré les défauts du modèle initial n'aurait pas permis de prouver un gain. La décision est donc de mesurer d'abord. Les résultats de la section~\ref{sec:resultats} donnent maintenant un argument précis en faveur d'un ajustement : les motos.
+
+\subsection{Réglages et exécution}
+
+Le moteur est PyTorch~\cite{paszke2019pytorch}, dans sa version CPU. Il est imposé par le format natif des poids Ultralytics. Il offre la même interface sur CPU et sur CUDA : seul le paramètre \code{device} change. Les images et les boîtes circulent sous forme de tableaux NumPy~\cite{harris2020numpy}, format commun à OpenCV et à PyTorch.
+
+\begin{table}[H]\centering\small
+\caption{Réglages du détecteur et raisons.}\label{tab:reglages}
+\begin{tabularx}{\textwidth}{@{}P{4.3cm}P{1.8cm}Y@{}}
+\toprule Paramètre & Valeur & Justification\\\midrule
+\code{confidence\_threshold} & 0,25 & Abaisser à 0,10 double presque les détections (1\,590 à 3\,150 sur 300 images) sans modifier aucune piste avec la fusion des scores active.\\
+\code{image\_size} & 640 & Taille d'entraînement ; 411 petites boîtes détectées contre 181 en 480.\\
+\code{vehicle\_classes} & 2, 3, 5, 7 & Écarte les 76 autres classes de COCO.\\
+\code{max\_detections} & 300 & La limite s'applique avant le filtre de classes : une valeur basse pourrait éliminer un véhicule au profit d'un piéton.\\
+\code{device} & \code{cpu} & Fonctionne sur tous les postes ; \code{cuda:0} est proposé si un GPU est détecté.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Avant chaque chargement, l'application compare l'empreinte SHA-256 du fichier de poids à une valeur de référence. Un fichier \code{.pt} peut exécuter du code à l'ouverture : le contrôle protège donc la sécurité autant que la reproductibilité.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\textwidth,height=5.2cm,ybar,bar width=22pt,symbolic x coords={320,480,640},xtick=data,enlarge x limits=0.3,
+ymin=0,ymax=14,ylabel={Images par seconde},xlabel={Taille d'entrée (pixels)},nodes near coords,
+nodes near coords style={/pgf/number format/use comma,/pgf/number format/fixed,/pgf/number format/precision=2,font=\small},
+axis lines*=left,ymajorgrids,grid style={gris!20}]
+\addplot[fill=emsi!70,draw=emsi] coordinates {(320,11.82)(480,9.22)(640,7.34)};
+\end{axis}
+\end{tikzpicture}
+\caption{Débit mesuré sur un Intel Core i5-1035G1, quatre threads, 300 images de jour et de nuit, une exécution par clip et par taille.}\label{fig:debit}
+\end{figure}
+
+La figure~\ref{fig:debit} montre le prix de la résolution. Passer de 640 à 480 accroît le débit d'environ 26~\%, mais fait perdre plus de la moitié des petites boîtes. L'interface propose donc deux profils : \emph{Référence (640)} pour compter et \emph{Rapide (480)} pour un aperçu.
+
+\subsection{Licence}
+
+Le code et les poids d'Ultralytics sont publiés sous AGPL-3.0, avec une licence commerciale en option~\cite{ultralyticsdocs}. Publier le code source, comme ici, va dans le sens de cette licence. Un produit fermé demanderait la licence commerciale ou un autre modèle. Le dépôt ne contient pas encore de fichier \code{LICENSE} : c'est un point à régler.
+
+% =====================================================================
+\section{Suivi : ByteTrack}
+
+\subsection{Le besoin}
+
+Une voiture visible pendant 60 images produit jusqu'à 60 détections. Il faut les relier pour n'en compter qu'une. Le suivi par détection reçoit les boîtes de chaque image et les associe aux pistes existantes.
+
+\subsection{Principe}
+
+SORT~\cite{bewley2016sort} a établi la recette de base : prédire la position de chaque piste, comparer avec les nouvelles boîtes, résoudre une affectation. ByteTrack~\cite{zhang2022bytetrack} y ajoute une idée simple. Les détections de faible confiance ne sont pas jetées : elles servent dans un second passage à prolonger les pistes restées sans correspondance, typiquement pendant une occultation.
+
+\paragraph{Prédiction.} Un filtre de Kalman~\cite{kalman1960} estime l'état de chaque piste, où $(c_x,c_y)$ est le centre de la boîte, $a$ son rapport largeur sur hauteur et $h$ sa hauteur :
+\begin{equation}
+\mathbf{x}=(c_x,\;c_y,\;a,\;h,\;\dot c_x,\;\dot c_y,\;\dot a,\;\dot h)^\top .
+\end{equation}
+
+\paragraph{Coût et affectation.} Le recouvrement entre une piste $i$ et une détection $j$ est mesuré par l'IoU. Avec la fusion des scores, le coût devient
+\begin{equation}\label{eq:cout}
+C_{ij}=1-\mathrm{IoU}(B_i,B_j)\cdot s_j ,
+\end{equation}
+où $s_j$ est la confiance. L'affectation de coût minimal est un problème classique, résolu à l'origine par la méthode hongroise~\cite{kuhn1955}. La bibliothèque \code{lap} emploie l'algorithme de Jonker et Volgenant~\cite{jonker1987}, plus rapide en pratique sur ces matrices.
+
+\subsection{Pourquoi ByteTrack ?}
+
+\begin{table}[H]\centering\small
+\caption{Comparaison des méthodes de suivi pour notre cas : caméra fixe, CPU, véhicules.}\label{tab:trackers}
+\begin{tabularx}{\textwidth}{@{}P{2.4cm}P{3.6cm}P{2.9cm}Y@{}}
+\toprule Méthode & Indices utilisés & Second réseau & Appréciation\\\midrule
+SORT~\cite{bewley2016sort} & Mouvement, IoU & Non & Léger, mais perd les pistes dès que la confiance baisse\\
+DeepSORT~\cite{wojke2017deepsort} & Mouvement, apparence & Oui & Coût d'un réseau de ré-identification par véhicule\\
+BoT-SORT~\cite{aharon2022botsort} & Mouvement, compensation caméra, apparence en option & En option & La compensation de caméra est inutile en vue fixe\\
+\textbf{ByteTrack}~\cite{zhang2022bytetrack} & Mouvement, IoU, scores faibles & \textbf{Non} & \textbf{Retenu} : aucun modèle en plus, déjà fourni par Ultralytics\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le coût mesuré confirme ce choix : 3,14~ms par image en moyenne, soit moins de 3~\% du temps d'inférence. Une méthode avec réseau d'apparence aurait ajouté une inférence par véhicule et par image.
+
+\subsection{Notre adaptation}
+
+Nous utilisons le moteur \code{BYTETracker} d'Ultralytics 8.4.63 à travers la classe \code{VehicleTracker}. Elle apporte trois garanties :
+
+\begin{itemize}
+\item \textbf{Isolation.} Dans la bibliothèque, le compteur d'identifiants est global. Deux analyses simultanées se le partageraient. Notre classe crée un compteur par session.
+\item \textbf{Observations réelles seulement.} Une position simplement prédite n'est jamais publiée. Un véhicule caché ne peut donc pas franchir la ligne \enquote{en théorie}.
+\item \textbf{Contrôle.} Chaque piste doit correspondre à une détection de l'image courante. Sinon, le traitement s'arrête avec une erreur explicite.
+\end{itemize}
+
+\subsection{Un résultat inattendu sur les scores faibles}
+
+\begin{table}[H]\centering\small
+\caption{Effet du seuil et de la fusion des scores, sur 300 images (jour et nuit).}\label{tab:fusion}
+\begin{tabular}{@{}ccrrrrr@{}}
+\toprule Seuil YOLO & Fusion & Détections & Suivies & Identifiants & Interruptions & Chang. de classe\\\midrule
+0,25 & oui & 1\,590 & 1\,365 & 44 & 71 & 68\\
+0,10 & oui & 3\,150 & 1\,365 & 44 & 71 & 68\\
+0,25 & non & 1\,590 & 1\,491 & 54 & 99 & 114\\
+0,10 & non & 3\,150 & 1\,884 & 41 & 24 & 225\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les deux premières lignes du tableau~\ref{tab:fusion} sont identiques. L'équation~\eqref{eq:cout} l'explique. Le second passage refuse tout coût supérieur à 0,5. Or une détection faible a un score inférieur à 0,25, donc un coût supérieur à 0,75, même avec un recouvrement parfait. \textbf{Avec la fusion active, le second passage de ByteTrack ne sert donc jamais dans cette version.}
+
+Désactiver la fusion réduit les interruptions de 71 à 24, mais triple les changements de catégorie. Sans identités annotées, rien ne permet de dire que les pistes obtenues sont plus justes. Le réglage d'origine a donc été conservé, et ce point est documenté comme piste d'amélioration.
+
+Le paramètre \code{track\_buffer} vaut 30 images, soit 1,2~s à 25 images/s mais 0,5~s à 59,94 images/s. Des valeurs supérieures n'ont pas modifié les pistes sur nos extraits.
+
+% =====================================================================
+\section{Comptage et baseline}
+
+\subsection{Règle de franchissement}
+
+Le point suivi est le centre du bord inférieur de la boîte. En vue plongeante, il est proche du contact des roues avec la route. Il se compare donc correctement à une ligne tracée au sol, contrairement au centre de la boîte. Pour une ligne orientée de $A$ vers $B$ et un point $P$, la distance signée est
+\begin{equation}
+d(P)=\frac{(B-A)\times(P-A)}{\lVert B-A\rVert}.
+\end{equation}
+Son signe indique le côté. Un passage est retenu si le côté change \emph{et} si le trajet coupe le segment $AB$. Le sens dépend de l'ordre du changement : de négatif à positif pour \code{in}, l'inverse pour \code{out}. Une seule ligne compte ainsi les deux sens.
+
+\begin{table}[H]\centering\small
+\caption{Protections du compteur contre les erreurs courantes.}\label{tab:regles}
+\begin{tabularx}{\textwidth}{@{}P{4.3cm}P{4.2cm}Y@{}}
+\toprule Problème & Mécanisme & Réglage\\\midrule
+Tremblement de la boîte sur la ligne & Bande morte (hystérésis) & 4 pixels de chaque côté\\
+Passage à côté de la ligne & Intersection avec le segment, pas avec la droite & ---\\
+Retour ou oscillation & Mémoire des pistes déjà comptées & \code{once\_per\_track}\\
+Longue occultation & Oubli de l'ancienne position & 30 images\\
+Catégorie instable & Vote majoritaire pondéré par la confiance & Historique de la piste\\
+Piste éphémère & Nombre minimal d'observations & 2\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'option \code{-{}-repeat-policy once\_per\_direction} compte aussi le retour d'un véhicule qui fait demi-tour. La règle par défaut reste plus prudente, car un aller-retour apparent vient plus souvent d'une erreur de suivi que d'un vrai demi-tour sur une voie séparée.
+
+\paragraph{Pourquoi une règle plutôt qu'un modèle ?} Le franchissement est une notion géométrique exacte. Une règle est gratuite en calcul, se teste exhaustivement et s'explique à l'utilisateur. Un modèle appris demanderait des données que nous n'avons pas, pour un gain non démontré.
+
+\subsection{Baseline OpenCV : MOG2}
+
+Pour justifier un réseau de neurones, il faut battre une méthode qui s'en passe. La baseline utilise la soustraction de fond MOG2. Chaque pixel $x$ y est modélisé par un mélange de $M$ gaussiennes, dont le nombre s'adapte à la scène~\cite{zivkovic2004,zivkovic2006} :
+\begin{equation}
+p(x)=\sum_{m=1}^{M}\pi_m\,\mathcal N\!\left(x;\mu_m,\sigma_m^2 I\right).
+\end{equation}
+Un pixel mal expliqué par les composantes du fond est classé en mouvement. OpenCV marque aussi les ombres avec une valeur particulière~\cite{opencvmog2}, que nous éliminons par seuillage. Une ouverture, une fermeture et une dilatation regroupent ensuite les fragments, et les zones de moins de 400~px$^2$ sont ignorées. Le suivi associe chaque zone au centroïde le plus proche.
+
+MOG2 a été préféré à une simple différence d'images, trop sensible au bruit, car il s'adapte aux variations lentes de lumière. Le compteur, la ligne et le point de référence sont les mêmes que pour YOLO : l'écart mesuré vient donc uniquement de la détection et du suivi.
+
+% =====================================================================
+\section{Interface et explicabilité}
+
+\subsection{Streamlit}
+
+L'interface est écrite avec Streamlit~\cite{streamlitdocs}, qui transforme un script Python en application web. L'utilisateur choisit une vidéo, place la ligne avec des curseurs sur un aperçu, règle le seuil et lance l'analyse. Il obtient les totaux, un fichier CSV, la vidéo annotée et les preuves de chaque passage.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\textwidth]{figures/interface-demo.png}
+\caption{Tableau de bord en mode démonstration. Les six passages affichés sont simulés.}\label{fig:ui}
+\end{figure}
+
+Une API FastAPI avec un frontend JavaScript aurait offert plus de liberté, au prix de deux langages et d'une gestion des tâches longues. Gradio vise surtout la démonstration d'un modèle isolé. Streamlit garde l'équipe en Python et permet d'appeler directement \code{process\_video}. En contrepartie, le traitement est synchrone : une analyse occupe la session jusqu'à la fin.
+
+\paragraph{Points techniques.}
+\begin{itemize}
+\item \textbf{Accès.} La clé \code{PLATFORM\_API\_KEY}, d'au moins 32 octets, est lue dans l'environnement ou dans \code{.env}. Elle est comparée en temps constant avec \code{hmac.compare\_digest}, ce qui évite de révéler la clé par le temps de réponse.
+\item \textbf{Vidéo lisible dans le navigateur.} OpenCV écrit souvent en \code{mp4v}, que les navigateurs lisent mal. L'application teste le H.264, sinon convertit avec FFmpeg fourni par \code{imageio-ffmpeg}.
+\item \textbf{Résultats cohérents.} Une signature des paramètres efface les anciens résultats dès qu'un réglage change.
+\item \textbf{Mode démonstration.} Il fonctionne sans poids ni vidéo et l'annonce clairement (figure~\ref{fig:ui}).
+\end{itemize}
+
+\subsection{Explicabilité}
+
+Les synthèses sur l'IA explicable distinguent les modèles interprétables par construction et les explications ajoutées après coup~\cite{adadi2018xai}. Notre décision de comptage appartient au premier groupe. \code{ExplainedCounter} enregistre, pour chaque passage, la dernière position avant la ligne, la première après, les distances signées, la catégorie et la confiance. Une image de preuve montre la ligne, la boîte et le déplacement, dans la limite de 20 images par analyse.
+
+Une carte de chaleur ou une méthode de type SHAP expliquerait la détection, pas le comptage, et multiplierait les inférences. Notre explication est fidèle, puisqu'elle décrit la règle réellement exécutée. Elle ne dit rien, en revanche, des raisons internes d'une détection manquée.
+
+% =====================================================================
+\section{Déploiement : Docker et intégration continue}
+
+\subsection{Docker}
+
+L'application dépend de PyTorch, d'OpenCV et de bibliothèques système. Un conteneur fige cet ensemble et rend l'exécution reproductible d'un poste à l'autre~\cite{boettiger2015docker}. Le tableau~\ref{tab:docker} justifie les choix de l'image.
+
+\begin{table}[H]\centering\small
+\caption{Choix de construction et d'exécution du conteneur.}\label{tab:docker}
+\begin{tabularx}{\textwidth}{@{}P{5.1cm}Y@{}}
+\toprule Choix & Raison\\\midrule
+Base \code{python:3.12-slim-trixie} & Même version de Python qu'en développement, image réduite\\
+PyTorch installé depuis l'index CPU & Évite de télécharger les bibliothèques CUDA, inutiles ici\\
+Dépendances copiées avant le code & Modifier le code ne réinstalle pas les bibliothèques\\
+\code{.dockerignore} en liste blanche & Rien n'entre par défaut : ni vidéo, ni poids, ni secret\\
+Utilisateur 10001 non privilégié & Limite l'effet d'une faille\\
+\code{read\_only}, \code{cap\_drop: ALL}, \code{no-new-privileges} & Système de fichiers figé, aucune capacité Linux\\
+Poids et vidéos montés en lecture seule & Données privées absentes de l'image\\
+\code{HEALTHCHECK} HTTP & Docker détecte un service bloqué\\
+Ports liés à \code{127.0.0.1} & Aucune exposition au réseau par défaut\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Docker Compose assemble les services. Trois fichiers se combinent selon l'usage : \code{docker-compose.yml} pour l'analyse réelle, \code{docker-compose.demo.yml} sans ressources privées et \code{docker-compose.mlops.yml} pour la supervision. Kubernetes a été écarté : il gère des grappes de machines, alors que le prototype tient sur un seul poste.
+
+\begin{lstlisting}[language=bash]
+python -m scripts.create_env          # cle locale dans .env
+docker compose -f docker-compose.demo.yml -f docker-compose.mlops.yml up --build -d
+\end{lstlisting}
+
+\subsection{Versions figées}
+
+\begin{table}[H]\centering\small
+\caption{Principales dépendances, versions exactes et licences déclarées.}\label{tab:versions}
+\begin{tabular}{@{}lllll@{}}
+\toprule Rôle & Paquet & Version & Licence\\\midrule
+Langage & Python & 3.12 & PSF\\
+Détection, suivi & ultralytics & 8.4.63 & AGPL-3.0\\
+Calcul & torch / torchvision & 2.12.1 / 0.27.1 & BSD\\
+Affectation & lap & 0.5.13 & BSD-2\\
+Vidéo & opencv-python & 4.13.0.92 & Apache-2.0\\
+Tableaux & numpy & 2.4.4 & BSD-3\\
+Interface & streamlit & 1.57.0 & Apache-2.0\\
+Données & dvc & 3.67.1 & Apache-2.0\\
+Expériences & mlflow & 3.18.1 & Apache-2.0\\
+Métriques & prometheus-client & 0.22.1 & Apache-2.0\\
+Traces & opentelemetry-sdk & 1.38.0 & Apache-2.0\\
+Tests, analyse statique & pytest / ruff & 9.0.3 / 0.17.4 & MIT\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les versions sont exactes, et non des plages. Le suivi dépend de détails internes d'Ultralytics : une mise à jour mineure pourrait changer le comptage sans message d'erreur. Les dépendances sont réparties en quatre fichiers (application, interface, développement, MLOps) pour n'installer que le nécessaire.
+
+\subsection{Intégration continue}
+
+À chaque pull request et à chaque envoi sur \code{main}, GitHub Actions installe l'environnement sous Linux, exécute \code{ruff check}, valide les fichiers DVC et Compose, puis lance \code{pytest}. GitHub Actions a été retenu car il est intégré au dépôt et ne demande aucun serveur. Ruff remplace à lui seul plusieurs outils d'analyse et s'exécute très rapidement.
+
+Les poids et les vidéos étant privés, les tests qui en dépendent sont ignorés dans la CI. Ils sont donc à relancer sur un poste équipé avant chaque livraison.
+
+% =====================================================================
+\section{MLOps : traçabilité et supervision}
+
+Deux questions différentes appellent deux outils différents. \enquote{Quel modèle et quelles données ont produit ce score ?} relève de DVC et de MLflow, hors ligne. \enquote{Le service fonctionne-t-il en ce moment ?} relève de Prometheus, Tempo et Grafana, en ligne.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=9mm and 12mm]
+\node[donnee](d){Clips suivis par DVC\\annotations Git};
+\node[bloc,right=of d](e){\code{evaluate\_counting}\\YOLO et baseline};
+\node[bloc,right=of e](m){MLflow\\runs et modèle};
+\node[donnee,below=of d](u){Utilisateur\\Streamlit};
+\node[bloc,below=of e](p){Prometheus : métriques\\Tempo : traces};
+\node[bloc,below=of m](g){Grafana\\tableau de bord};
+\draw[fl](d)--(e);\draw[fl](e)--(m);\draw[fl](u)--(p);\draw[fl](p)--(g);
+\end{tikzpicture}
+\caption{Parcours hors ligne (en haut) et en ligne (en bas).}\label{fig:mlops}
+\end{figure}
+
+\subsection{DVC pour les données}
+
+Git gère mal les gros fichiers binaires. DVC~\cite{dvc} place dans Git un petit fichier texte contenant une empreinte, et conserve les données ailleurs. Les quatre vidéos (96~Mo) sont ainsi décrites par \code{data/clips.dvc}. Une vidéo modifiée change l'empreinte, donc le résultat ne peut plus être confondu avec l'ancien.
+
+DVC décrit aussi l'évaluation dans \code{dvc.yaml}. La commande \code{dvc repro} ne relance le calcul que si le code, les données, les poids ou \code{params.yaml} ont changé. Git LFS stocke les fichiers mais ne connaît pas cette notion de pipeline, d'où notre préférence.
+
+\subsection{MLflow pour les expériences}
+
+MLflow~\cite{chen2020mlflow} enregistre paramètres, métriques et fichiers de chaque exécution. Le script \code{log\_yolo\_model} archive le checkpoint, son empreinte, la configuration du suivi et les dépendances. L'évaluation y ajoute les scores, les empreintes des clips et le commit Git. Il devient possible de remonter d'un chiffre à tout ce qui l'a produit.
+
+Weights \& Biases propose des fonctions proches, mais comme service en ligne. TensorBoard est centré sur les courbes d'entraînement, or le projet n'entraîne pas. MLflow fonctionne localement avec une simple base SQLite, ce qui respecte la contrainte de confidentialité.
+
+\subsection{Prometheus, OpenTelemetry, Tempo et Grafana}
+
+Prometheus~\cite{prometheusdocs} interroge l'application toutes les cinq secondes et stocke des séries temporelles. Ce modèle de collecte révèle aussi la panne : une cible muette passe à l'état \code{DOWN}. Quatre familles de métriques sont exposées :
+
+\begin{itemize}
+\item \code{vehicle\_analyses\_total} : analyses terminées, par mode et par statut ;
+\item \code{vehicle\_frames\_total} : images traitées ;
+\item \code{vehicle\_crossings\_total} : passages, par catégorie et par sens ;
+\item \code{vehicle\_analysis\_seconds} : histogramme des durées, de 0,1~s à une heure.
+\end{itemize}
+
+Une métrique indique \emph{qu'}une analyse est lente, une trace montre \emph{où}. OpenTelemetry~\cite{oteldocs} produit une trace par analyse, envoyée à Tempo. Ce standard ouvert évite de lier le code à un fournisseur : changer de serveur de traces ne demande qu'une variable d'environnement. Grafana réunit les deux sources dans une même interface : les métriques dans un tableau de bord chargé depuis le dépôt, les traces dans la vue \emph{Explore}.
+
+La liste des étiquettes est volontairement courte. Ajouter le nom de la vidéo ou l'identifiant de piste créerait une série par valeur et exposerait des informations privées. Pour la même raison, le message d'erreur brut, qui peut contenir un chemin, n'est jamais transmis : seule l'étape en échec l'est.
+
+% =====================================================================
+\section{Versionnement du projet}\label{sec:versions}
+
+\subsection{Méthode}
+
+Le code est géré avec Git, sur des branches \code{feature/*} fusionnées dans \code{main} par pull request. Les messages récents suivent la forme \code{type(portée): description}. Trois éléments sont versionnés séparément : le code par Git, les données par DVC et le modèle par son empreinte et MLflow.
+
+Le dépôt ne contient \textbf{aucune étiquette Git} et \code{\_\_version\_\_} vaut \code{None} : l'équipe avait reporté la numérotation. Le tableau~\ref{tab:versionshist} propose donc une numérotation a posteriori, inspirée du versionnement sémantique~\cite{semver}, où chaque jalon correspond à des commits réels. Le préfixe \code{0.} signale que l'interface n'est pas encore stable.
+
+\begin{table}[H]\centering\small
+\caption{Jalons du projet, numérotés pour ce rapport.}\label{tab:versionshist}
+\begin{tabularx}{\textwidth}{@{}P{1.1cm}P{1.6cm}P{3.1cm}Y@{}}
+\toprule Version & Date & Commits & Contenu\\\midrule
+0.1 & 11/10/2026 & \code{38f739e}, \code{8d382cc} & Squelette du dépôt et étude de conception\\
+0.2 & 26/10/2026 & \code{3c48388}, \code{ca0d19b} & Étude mise à jour, exercice de choix de modèle\\
+0.3 & 15/11/2026 & \code{3c1fcb5}, \code{3f8afe0} & Structure revue, poids YOLO26n, quatre vidéos, premier essai\\
+0.4 & 06/12/2026 & \code{3fed715} & Vidéos suivies par DVC, poids archivés dans MLflow\\
+0.5 & 13/12/2026 & \code{a44c1da} & Environnement stabilisé, dépendances figées\\
+0.6 & 14/12/2026 & \code{28a3676} & Détection, suivi et pipeline vidéo\\
+0.7 & 15/12/2026 & \code{842d518} à \code{788089f} & Comptage, baseline, évaluation, annotation\\
+0.8 & 25/12/2026 & \code{6b517bc}, \code{70e5264} & Interface, explicabilité, Docker, CI\\
+0.9 & 25/12/2026 & \code{f9c3f0a} & Pile MLOps et supervision\\
+0.9.1 & 27/12/2026 & \code{e654694} & Lecture de la vidéo annotée dans le navigateur\\
+0.9.2 & 27/12/2026 & \code{267e01e}, \code{022826d} & Sens des annotations, règle des demi-tours\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Ce que chaque version a apporté}
+
+\paragraph{0.1 et 0.2 : cadrer.} La première version ne contient que des fichiers vides et l'étude de conception. Elle fixe déjà l'essentiel : modèle pré-entraîné, suivi, ligne virtuelle, baseline et critères chiffrés. La version 0.2 précise cette étude. Un exercice de cours sur données tabulaires y a cohabité avec le projet, avant son retrait en 0.3.
+
+\paragraph{0.3 : premier contact avec le modèle.} Les poids YOLO26n, une image de contrôle et les quatre vidéos entrent dans le dépôt. Un premier essai de détection réussit. Ajouter 96~Mo de vidéos à Git était une erreur, corrigée à la version suivante.
+
+\paragraph{0.4 : sortir les données de Git.} DVC remplace les vidéos par une empreinte et MLflow archive les poids. Les fichiers restent toutefois lisibles dans l'historique ancien, sur un dépôt public. Une réécriture de l'historique doit être décidée en équipe, car elle oblige chacun à cloner de nouveau.
+
+\paragraph{0.5 : stabiliser.} Les dépendances, jusque-là exportées en bloc depuis un poste, sont réduites aux paquets nécessaires avec des versions exactes. Le README décrit une installation reproductible sous Windows, Linux et macOS.
+
+\paragraph{0.6 : voir et suivre.} C'est l'ajout le plus important du point de vue de la vision, avec 5\,451 lignes. Il apporte les contrats de données, le détecteur, l'adaptateur ByteTrack, le pipeline en flux, deux profils de configuration et 19 essais de performance documentés. La suite compte alors 283 tests.
+
+\paragraph{0.7 : compter et évaluer.} Le compteur orienté, la baseline MOG2, les métriques et l'outil d'annotation à la souris arrivent en une série de commits courts. Les 82 tests ajoutés portent la suite à 365.
+
+\paragraph{0.8 : rendre utilisable.} L'interface Streamlit, le contrôle d'accès, l'export CSV, les preuves visuelles et le conteneur transforment le moteur en application. Le fichier de CI, vide depuis l'origine, faisait échouer GitHub Actions ; le commit \code{70e5264} y place le vrai workflow, qui réussit.
+
+\paragraph{0.9 et 0.9.1 : exploiter.} Le pipeline DVC, l'enregistrement des évaluations dans MLflow et la pile Prometheus, Tempo et Grafana complètent la chaîne. La version 0.9.1 fige Starlette à une version compatible avec Streamlit 1.57, afin de rétablir la lecture de la vidéo annotée.
+
+\paragraph{0.9.2 : corriger.} Les 78 passages annotés portaient tous le sens \code{in}. Leur sens a été repris image par image, avec l'aide d'un assistant d'IA : 44 \code{in} et 34 \code{out}. Douze sens et deux catégories restent marqués \enquote{à vérifier} et attendent une relecture humaine. L'option \code{-{}-repeat-policy} est exposée dans les scripts, et un test qui échouait sous Windows à cause de l'encodage est corrigé. Cette version se trouve sur la branche \code{fix/annotation-sens-comptage}, qui n'est pas encore fusionnée.
+
+\subsection{Vers la version 1.0}
+
+La version 1.0 devrait être étiquetée lorsque trois conditions seront réunies : annotations validées par deux personnes, critères d'acceptation mesurés sur le jeu de test et licence ajoutée au dépôt. À cette date, \code{\_\_version\_\_} et l'étiquette Git devront porter le même numéro.
+
+% =====================================================================
+\section{Décisions d'architecture (ADR)}
+
+Une architecture se comprend aussi par les décisions qui l'ont produite, et ces raisons se perdent si elles ne sont pas écrites~\cite{jansen2005}. Le dossier \code{docs/adr/} contient une fiche par décision (tableau~\ref{tab:adr}). Chacune donne le contexte, les options comparées, le choix et ses conséquences, y compris défavorables. Les fiches ont été rédigées à la fin du projet, à partir des documents et de l'historique Git.
+
+\begin{table}[H]\centering\small
+\caption{Registre des décisions d'architecture.}\label{tab:adr}
+\begin{tabularx}{\textwidth}{@{}P{1cm}P{5.6cm}Y@{}}
+\toprule ADR & Décision & Contrepartie acceptée\\\midrule
+0001 & YOLO26n pré-entraîné, sans fine-tuning & Petits véhicules mal détectés\\
+0002 & Suivi ByteTrack & Changements d'identifiant possibles\\
+0003 & Ligne virtuelle orientée & Dépend du placement par l'utilisateur\\
+0004 & Baseline MOG2, même compteur & Pas de catégories\\
+0005 & CPU et versions figées & Pas de temps réel\\
+0006 & Interface Streamlit & Traitement synchrone\\
+0007 & Docker et Compose & Un seul hôte\\
+0008 & Vidéos sous DVC & Pas encore de stockage partagé\\
+0009 & MLflow en local & Serveur à héberger soi-même\\
+0010 & Prometheus, Tempo, Grafana & Quatre services de plus avec MLflow\\
+0011 & GitHub Actions, Ruff, pytest & Tests avec poids absents de la CI\\
+0012 & Explication par la règle & YOLO reste une boîte noire\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Tests et résultats}\label{sec:resultats}
+
+\subsection{Tests automatisés}
+
+La suite compte 391 tests. Le 27 décembre 2026, sur un poste Windows équipé des poids et des vidéos, 390 ont réussi au premier passage. Le dernier échouait à cause d'un encodage de texte dans le test lui-même ; il réussit après correction. Le tableau~\ref{tab:tests} montre leur répartition.
+
+\begin{table}[H]\centering\small
+\caption{Répartition des 391 tests.}\label{tab:tests}
+\begin{tabularx}{\textwidth}{@{}P{4.2cm}rY@{}}
+\toprule Domaine & Tests & Exemples de cas couverts\\\midrule
+Configuration et contrats & 105 & Bornes, chemins, données immuables, identifiants uniques\\
+Détection & 41 & Conversion des boîtes, poids altérés, image invalide\\
+Suivi & 46 & Occultation, sessions isolées, scores faibles\\
+Pipeline vidéo & 75 & Fin de flux, arrêt demandé, sortie MP4 relue\\
+Comptage et évaluation & 82 & Deux sens, oscillation, demi-tour, appariement, baseline\\
+Mesures de performance & 16 & Mémoire, export, relecture\\
+Interface, accès, XAI, MLOps & 26 & Clé erronée, CSV, métriques, archivage MLflow\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Des contrôles supplémentaires ont visé les deux sens de circulation. Sur 240 combinaisons d'orientation, de sens et de vitesse, le sens est toujours correct. Un trafic simulé de 200 véhicules donne 105 et 95 passages, comme attendu.
+
+\subsection{Performances}
+
+Sur un Intel Core i5-1035G1, la vidéo 19310840 complète est traitée à 7,88 images/s : 218~s pour 68,64~s de film. Sur les quatre extraits de 300 images, l'inférence représente 90,4~\% du temps et le suivi environ 2~\%. Optimiser autre chose que l'inférence n'aurait donc presque aucun effet. Le système convient à une analyse différée, pas au temps réel sur CPU.
+
+\subsection{Qualité du comptage : résultats provisoires}
+
+Le tableau~\ref{tab:resultats} compare les deux systèmes sur les 1\,221 images annotées de la vidéo 19310840. Un passage prédit est apparié à un passage réel de même sens s'ils sont séparés d'au plus 15 images. \textbf{L'annotation est un brouillon et la vidéo appartient au jeu de réglage : ces chiffres ne valident pas les critères d'acceptation.}
+
+\begin{table}[H]\centering\small
+\caption{Résultats provisoires sur 19310840 (78 passages annotés).}\label{tab:resultats}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Système & Compté & Erreur absolue & Erreur relative & Précision & Rappel & F1\\\midrule
+YOLO26n + ByteTrack & 75 & 3 & 3,8~\% & 0,813 & 0,782 & 0,797\\
+Baseline MOG2 & 87 & 9 & 11,5~\% & 0,713 & 0,795 & 0,752\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth,height=5.6cm,ybar,bar width=15pt,symbolic x coords={Sens in,Sens out,Voitures,Motos},xtick=data,
+enlarge x limits=0.18,ymin=0,ymax=90,ylabel={Passages},nodes near coords,nodes near coords style={font=\small},axis lines*=left,ymajorgrids,grid style={gris!20},
+area legend,legend style={draw=none,font=\small,at={(0.5,1.04)},anchor=south,legend columns=2,/tikz/every even column/.append style={column sep=5mm}}]
+\addplot[fill=gris!45,draw=gris] coordinates {(Sens in,44)(Sens out,34)(Voitures,68)(Motos,10)};
+\addplot[fill=emsi!70,draw=emsi] coordinates {(Sens in,44)(Sens out,31)(Voitures,75)(Motos,0)};
+\legend{Annoté,YOLO26n}
+\end{axis}
+\end{tikzpicture}
+\caption{Passages annotés et comptés par sens et par catégorie.}\label{fig:resultats}
+\end{figure}
+
+\paragraph{Lecture.} L'erreur totale de 3,8~\% est flatteuse, et la figure~\ref{fig:resultats} montre pourquoi. \textbf{Aucune des dix motos annotées n'est comptée}, tandis que sept voitures de plus que dans l'annotation le sont. Les deux écarts se compensent en grande partie. C'est précisément la raison pour laquelle le projet mesure aussi la précision et le rappel des événements, et pas seulement le total.
+
+\paragraph{Pourquoi les motos échappent-elles au modèle ?} Sur 14 images contenant une moto, aucune détection de moto n'atteint le seuil de 0,25, que l'entrée soit de 640, 960 ou 1\,280 pixels. Le modèle reconnaît parfois le conducteur comme une personne, avec une confiance allant jusqu'à 0,85. Agrandir l'image ne suffit donc pas. Une variante plus grande ou un ajustement sur des motos vues de haut sont les pistes à évaluer.
+
+\paragraph{Pourquoi plus de voitures que dans l'annotation ?} Des véhicules visibles semblent absents de la saisie, ce que la relecture devra confirmer. Une partie des appariements manqués vient aussi du décalage entre l'instant du clic et celui du franchissement : avec une tolérance de 25 images, la précision passe à 0,880 et le rappel à 0,846.
+
+\paragraph{Face à la baseline.} YOLO fait mieux sur le total et le F1, et il est le seul à donner une catégorie. L'écart de F1 reste modeste, et le rappel de la baseline est même légèrement supérieur. La raison est cohérente avec ce qui précède : MOG2 voit tout ce qui bouge, motos comprises, mais produit 20 doublons.
+
+\subsection{Mesures non calculées}
+
+Les métriques de référence du suivi, MOTA~\cite{bernardin2008}, IDF1~\cite{ristani2016} et HOTA~\cite{luiten2021hota}, exigent des boîtes et des identités annotées image par image. Nous ne les avons pas, et aucune valeur n'est donc avancée. La mAP de nos vidéos n'est pas mesurée non plus : celle du tableau~\ref{tab:yolo} concerne COCO.
+
+\begin{table}[H]\centering\small
+\caption{État des critères d'acceptation.}\label{tab:criteres}
+\begin{tabularx}{\textwidth}{@{}P{6.2cm}P{3.1cm}Y@{}}
+\toprule Critère & État & Justification\\\midrule
+1. Erreur moyenne $\leq$ 10~\% (test) & Non évaluable & Vidéos de test non annotées\\
+2. Erreur par vidéo $\leq$ 20~\% (test) & Non évaluable & Idem\\
+3. Quatre catégories affichées & Atteint & Affichage vérifié ; motos non détectées sur 19310840\\
+4. Pas de double comptage & Atteint par piste & Garanti par test ; un changement d'identifiant peut recréer un doublon\\
+5. Usage sans modifier le code & Atteint & Parcours complet dans l'interface\\
+6. Mieux que la baseline & Provisoire & 3,8~\% contre 11,5~\% sur un brouillon\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Limites, risques et perspectives}
+
+\paragraph{Limites techniques.} Le modèle manque les motos et les véhicules lointains. Le suivi peut changer d'identifiant après une occultation, ce qui fait perdre un passage ou en crée deux. La ligne est placée à la main. Enfin, quatre vidéos ne représentent ni la pluie, ni les caméras mobiles, ni toutes les routes.
+
+\paragraph{Risques d'usage.} Une caméra de comptage pourrait devenir un outil de surveillance. Le projet s'en tient à des totaux et ne conserve pas d'identité. Une décision de gestion doit rester humaine, et les preuves visuelles permettent de contester un passage. L'exposition du service sur Internet demanderait HTTPS et des comptes individuels.
+
+\paragraph{Suite des travaux, par priorité.}
+\begin{enumerate}
+\item Relire l'annotation de 19310840, annoter les trois autres vidéos et les faire valider par une seconde personne.
+\item Confirmer la provenance et la licence de chaque vidéo, ajouter un fichier \code{LICENSE} et décider du sort des vidéos encore présentes dans l'historique Git.
+\item Mesurer YOLO26s sur les motos, puis décider d'un ajustement avec des boîtes annotées.
+\item Lancer l'évaluation finale sur le jeu de test, avec des réglages figés.
+\item Essayer un export ONNX ou OpenVINO pour réduire le temps d'inférence.
+\item Configurer un stockage DVC partagé et étiqueter la version 1.0.
+\end{enumerate}
+
+\section{Conclusion}
+
+Le projet livre une application complète : une vidéo entre, des totaux par sens et par catégorie en sortent, avec leurs preuves. Chaque technologie répond à une contrainte identifiée. YOLO26n est le meilleur compromis publié pour un CPU parmi les modèles comparés. ByteTrack ajoute l'identité pour quelques millisecondes. Une règle géométrique compte sans apprentissage. Docker, DVC, MLflow et Grafana rendent l'ensemble reproductible et observable.
+
+La chaîne fonctionne dans les deux sens et est couverte par 391 tests. La qualité du comptage, elle, n'est pas encore démontrée : le premier résultat est encourageant sur le total, mais il révèle une vraie faiblesse sur les motos. C'est l'annotation, et non le code, qui conditionne désormais la version 1.0.
+
+\printbibliography[title={Références}]
+\end{document}
