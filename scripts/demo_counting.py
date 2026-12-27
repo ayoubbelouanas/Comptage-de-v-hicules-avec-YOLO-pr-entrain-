@@ -37,6 +37,10 @@ def main() -> int:
     parser.add_argument("--baseline", action="store_true", help="Utiliser la baseline OpenCV au lieu de YOLO.")
     parser.add_argument("--max-frames", type=int, default=None)
     parser.add_argument("--hysteresis", type=float, default=4.0)
+    parser.add_argument(
+        "--repeat-policy", choices=("once_per_track", "once_per_direction"), default="once_per_track",
+        help="once_per_direction compte aussi le retour d'un véhicule qui fait demi-tour.",
+    )
     parser.add_argument("--json", type=Path, default=None, help="Fichier de sortie JSON sous results/.")
     args = parser.parse_args()
     os.environ.setdefault("YOLO_OFFLINE", "true")
@@ -44,7 +48,9 @@ def main() -> int:
 
     directions = tuple(args.directions.split(","))
     line = CountingLine(args.line.start, args.line.end, directions=directions)  # type: ignore[arg-type]
-    counter_config = CounterConfig(line=line, hysteresis_px=args.hysteresis)
+    counter_config = CounterConfig(
+        line=line, hysteresis_px=args.hysteresis, repeat_policy=args.repeat_policy
+    )
     video = args.video if args.video.is_absolute() else PROJECT_ROOT / args.video
 
     if args.baseline:

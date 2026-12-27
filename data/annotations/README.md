@@ -56,4 +56,4 @@ Un fichier dont le nom commence par `_` est ignoré par le chargeur.
 
 ## État actuel
 
-Les quatre fichiers sont des **brouillons**. `19310840` : ligne placée (y = 520 px), 78 passages saisis sur les images 0 à 1220, sens à reprendre (voir ses `notes`). Les trois autres : ligne provisoire (y = 500 px), aucun passage saisi. Les vidéos sont désormais disponibles sur le poste de la personne 2 (15/12/2026). La source exacte et la licence des vidéos restent à confirmer (noms au format Pexels).
+Les quatre fichiers sont des **brouillons**. `19310840` : ligne placée (y = 520 px), 78 passages saisis sur les images 0 à 1220, sens repris (44 `in`, 34 `out`) dont 12 à vérifier, relecture humaine à faire (voir ses `notes`). Les trois autres : ligne provisoire (y = 500 px), aucun passage saisi. Les vidéos sont désormais disponibles sur le poste de la personne 2 (15/12/2026). La source exacte et la licence des vidéos restent à confirmer (noms au format Pexels).
