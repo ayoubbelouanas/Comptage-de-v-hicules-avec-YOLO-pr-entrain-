@@ -51,6 +51,7 @@ Desktop.ini
 *.log.*
 /logs/
 /runs/
+/Ultralytics/
 # Les vidéos annotées et les CSV produits par l'application vont dans results/.
 /results/*
 !/results/.gitkeep

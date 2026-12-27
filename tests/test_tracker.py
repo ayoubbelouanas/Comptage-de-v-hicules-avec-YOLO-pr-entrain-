@@ -71,7 +71,7 @@ class TestByteTrack:
             x1, _, x2, y2 = track.bbox
             assert track.reference_point == ((x1 + x2) / 2, y2)
             positions.append(track.reference_point[0])
-        assert all(a < b for a, b in zip(positions, positions[1:]))
+        assert all(a < b for a, b in zip(positions, positions[1:], strict=False))
 
     def test_multiple_vehicles_and_newcomer(self):
         engine = session()

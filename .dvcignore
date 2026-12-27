@@ -5,3 +5,9 @@
 # Weekly class exercises are outside the project data pipeline.
 TP/
 TPs/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+mlruns/
+mlartifacts/
